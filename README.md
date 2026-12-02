@@ -17,15 +17,17 @@ Una persona puede tener varios grupos. Su punto combina esos colores. Los conteo
 
 ## Datos iniciales
 
-El repositorio incluye los tres territorios, sin nombres ni ubicaciones de personas. Para cargar tus personas, utiliza **Importar copia** con tu respaldo JSON. También se recupera la copia local del editor anterior cuando existe en el mismo navegador y origen.
+La aplicación se distribuye vacía: no incluye puntos, nombres ni polígonos. Usa **Importar copia** con tu archivo JSON para cargar tu mapa. También puedes dibujar territorios y añadir personas manualmente.
 
 ## Datos y copias
 
-Los cambios se guardan automáticamente en `localStorage` con la clave `termap-data-v2`. Al abrir por primera vez, si existe la copia de la versión anterior (`fiddo-personas-territorios-v1`) en el mismo navegador y origen, se copia y migra automáticamente, sin sobrescribirla. Entre dispositivos usa Exportar copia e Importar copia.
+Los datos se guardan automáticamente en `localStorage` con la clave exclusiva `termap-data-v2`. En visitas posteriores, Termap recupera únicamente su propia copia. No lee ni migra automáticamente datos del editor anterior o de Territorios Norte.
+
+Entre navegadores o dispositivos usa Exportar copia e Importar copia. Una importación guarda los datos solo en ese navegador; no los sube a GitHub ni los incorpora al código público. Las copias que Termap ya tenga guardadas se conservan al actualizar la aplicación.
 
 El esquema JSON 2 usa `groups` como lista por persona. Se aceptan copias del esquema 1 (campo `group`) y se convierten automáticamente al esquema 2. No hace falta borrar datos. La importación reemplaza los datos tras confirmación. Las copias nuevas con varios grupos se deben abrir en Termap, no en el editor antiguo.
 
-El navegador comparte almacenamiento entre rutas del mismo origen `https://ismigaz.github.io`. Los datos locales previos del editor pueden recuperarse al abrir Termap allí; la aplicación original de Territorios Norte usa sus propias claves.
+El navegador comparte almacenamiento entre rutas del mismo origen `https://ismigaz.github.io`, pero cada aplicación lee únicamente sus propias claves. No borres los datos del sitio si quieres conservar tus mapas locales.
 
 ## Código
 
@@ -33,7 +35,7 @@ El navegador comparte almacenamiento entre rutas del mismo origen `https://ismig
 - `style.css`: estilos adaptables.
 - `src/app.js`: mapa, formularios, filtros, persistencia y exportación.
 - `src/geometry.js`: grupos, validación, geometría y generación de KML.
-- `src/data.js`: puntos y territorios iniciales.
+- `src/data.js`: estructura inicial vacía.
 - `vendor/`: Leaflet 1.9.4 y Leaflet-Geoman Free 2.18.3, con sus licencias.
 
 Las medidas son aproximaciones sobre una esfera terrestre, sin elevación del terreno. Los puntos no se sincronizan con Google Maps ni con otros navegadores.
