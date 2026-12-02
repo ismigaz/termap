@@ -1,0 +1,61 @@
+const GROUPS=[
+ {id:'anciano',label:'Anciano',plural:'Ancianos',color:'#0288d1',filter:'elders',kml:'kmlElders'},
+ {id:'siervo',label:'Ministerial',plural:'Ministeriales',color:'#9c27b0',filter:'servants',kml:'kmlServants'},
+ {id:'precursor',label:'Precursor',plural:'Precursores',color:'#ea580c',filter:'pioneers',kml:'kmlPioneers'},
+ {id:'publicador',label:'Publicador',plural:'Publicadores',color:'#15803d',filter:'publishers',kml:'kmlPublishers'}
+];
+function personGroups(p){return Array.isArray(p.groups)?p.groups:[p.group];}
+function groupLabels(p){return GROUPS.filter(g=>personGroups(p).includes(g.id)).map(g=>g.label).join(' · ');}
+function groupColor(p){return GROUPS.find(g=>personGroups(p).includes(g.id))?.color||'#64748b';}
+// Coordenas en [latitud, longitud]. El borde pertenece al territorio.
+function ringPosition(point, ring) {
+  const y=point.lat,x=point.lng; let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [ay,ax]=ring[j], [by,bx]=ring[i],dx=bx-ax,dy=by-ay;
+    const cross=(x-ax)*dy-(y-ay)*dx;
+    if(Math.abs(cross)<=1e-10*Math.max(1,Math.abs(dx),Math.abs(dy)) && x>=Math.min(ax,bx)-1e-10 && x<=Math.max(ax,bx)+1e-10 && y>=Math.min(ay,by)-1e-10 && y<=Math.max(ay,by)+1e-10) return 0;
+    if((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax) inside=!inside;
+  }
+  return inside?1:-1;
+}
+function containsPoint(point,rings){
+  if(ringPosition(point,rings[0])<0)return false;
+  return !rings.slice(1).some(r=>ringPosition(point,r)===1);
+}
+function validateState(data){
+  if(!data||![1,2].includes(data.schema)||!Array.isArray(data.points)||!Array.isArray(data.polygons)||data.points.length>20000||data.polygons.length>1000)throw Error('La copia no tiene un formato compatible.');
+  const ids=new Set();
+  const text=(x,max)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
+  const coord=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
+  for(const p of data.points){
+    const groups=personGroups(p);
+    if(!text(p.id,100)||ids.has(p.id)||!text(p.name,300)||!coord(p.lat,p.lng)||!Array.isArray(groups)||!groups.length||groups.length>4||new Set(groups).size!==groups.length||groups.some(id=>!GROUPS.some(g=>g.id===id)))throw Error('La copia contiene puntos o grupos inválidos.');
+    ids.add(p.id);
+  }
+  ids.clear();
+  for(const t of data.polygons){
+    if(t.hidden!==undefined&&typeof t.hidden!=='boolean')throw Error('La visibilidad del territorio no es válida.');
+    if(!text(t.id,100)||ids.has(t.id)||!text(t.name,80)||!/^#[0-9a-f]{6}$/i.test(t.color)||!Array.isArray(t.rings)||!t.rings.length)throw Error('La copia contiene territorios inválidos.');
+    for(const r of t.rings){if(!Array.isArray(r)||r.length<3||r.length>10000||r.some(c=>!Array.isArray(c)||c.length!==2||!coord(c[0],c[1]))||new Set(r.map(c=>c.join(','))).size<3)throw Error('La copia contiene límites inválidos.');}
+    ids.add(t.id);
+  }
+  const normalized=JSON.parse(JSON.stringify(data));normalized.schema=2;for(const p of normalized.points){p.groups=personGroups(p);delete p.group;}return normalized;
+}
+// Medidas esféricas sobre la superficie, sin elevación del terreno.
+function polygonMeasurements(rings){
+ const radius=6371008.8,rad=Math.PI/180;
+ const ringArea=ring=>{let sum=0;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];let delta=(b[1]-a[1])*rad;delta=((delta+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;sum+=delta*(Math.sin(a[0]*rad)+Math.sin(b[0]*rad));}return Math.abs(sum)*radius*radius/2;};
+ let perimeter=0;for(const ring of rings)for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];const dlat=(b[0]-a[0])*rad,dlng=(b[1]-a[1])*rad;const h=Math.sin(dlat/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dlng/2)**2;perimeter+=2*radius*Math.atan2(Math.sqrt(Math.min(1,h)),Math.sqrt(Math.max(0,1-h)));}
+ return {areaKm2:Math.max(0,ringArea(rings[0])-rings.slice(1).reduce((sum,r)=>sum+ringArea(r),0))/1e6,perimeterM:perimeter};
+}
+function xmlEscape(value){return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
+function makeKml(data,options){
+ const territories=data.polygons.filter(t=>options.polygonIds.includes(t.id));
+ const points=data.points.filter(p=>personGroups(p).some(g=>options.groups.includes(g))&&(!options.insideOnly||territories.some(t=>containsPoint(p,t.rings))));
+ const kmlColor=(hex,alpha)=>alpha+hex.slice(5,7)+hex.slice(3,5)+hex.slice(1,3);
+ const coordinates=(ring,hole)=>{const r=ring.map(c=>c.slice());if(r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1])r.pop();const signed=r.reduce((sum,a,i)=>{const b=r[(i+1)%r.length];return sum+a[1]*b[0]-b[1]*a[0];},0);if((!hole&&signed<0)||(hole&&signed>0))r.reverse();r.push(r[0]);return r.map(c=>`${c[1]},${c[0]},0`).join(' ');};
+ const polygons=territories.map(t=>{const m=polygonMeasurements(t.rings);return `<Placemark><name>${xmlEscape(t.name)}</name><description>${xmlEscape(`Área aproximada: ${m.areaKm2.toFixed(4)} km². Perímetro aproximado: ${m.perimeterM.toFixed(1)} m.`)}</description><Style><LineStyle><color>${kmlColor(t.color,'ff')}</color><width>2</width></LineStyle><PolyStyle><color>${kmlColor(t.color,'33')}</color></PolyStyle></Style><Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode>${t.rings.map((r,i)=>`<${i?'inner':'outer'}BoundaryIs><LinearRing><coordinates>${coordinates(r,!!i)}</coordinates></LinearRing></${i?'inner':'outer'}BoundaryIs>`).join('')}</Polygon></Placemark>`;}).join('');
+ const pointPlacemarks=points.map(p=>{const selected=GROUPS.filter(g=>options.groups.includes(g.id)&&personGroups(p).includes(g.id));return `<Placemark><name>${xmlEscape(p.name)}</name><description>${xmlEscape(selected.map(g=>g.label).join(' · '))}</description><Style><IconStyle><color>${kmlColor(selected[0].color,'ff')}</color><scale>1</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`;}).join('');
+ const folders=points.length?`<Folder><name>Personas</name>${pointPlacemarks}</Folder>`:'';
+ return {xml:`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Territorios</name><Folder><name>Territorios</name>${polygons}</Folder>${folders}</Document></kml>`,polygonCount:territories.length,pointCount:points.length};
+}
