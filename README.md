@@ -15,6 +15,14 @@ Abre `index.html` en un navegador moderno. También funciona en GitHub Pages des
 
 Una persona puede tener varios grupos. Su punto combina esos colores. Los conteos por grupo se solapan y el total cuenta personas únicas. Los filtros muestran personas que pertenezcan a cualquiera de los grupos marcados. El KML exporta cada persona una sola vez y solo incluye las categorías seleccionadas en su descripción.
 
+## Varias personas en una ubicación
+
+En la ficha de una persona o en el listado del marcador, **Duplicar punto** crea otra persona con las mismas coordenadas. Se pide un nombre nuevo; las categorías se pueden cambiar antes de guardar. La persona original se conserva.
+
+Los registros con coordenadas exactamente iguales se representan con un marcador compartido que indica el número de personas visibles. El ratón muestra nombres y grupos; en móvil se toca para abrir la lista y sus acciones. Los sectores del marcador combinan las categorías presentes. Los filtros afectan el número y colores visibles, sin modificar los registros ni los conteos totales de los territorios.
+
+Cada persona conserva su propio identificador, nombre y categorías. Eliminar o editar una no modifica a las demás. Se siguen contando personas, no viviendas. Las copias JSON y el KML conservan un registro por persona, incluso si comparten ubicación. El esquema sigue siendo 2 y no necesita migración; los puntos importados con coordenadas iguales también se agrupan. No se agrupan automáticamente casas cercanas.
+
 ## Datos iniciales
 
 La aplicación se distribuye vacía: no incluye puntos, nombres ni polígonos. Usa **Importar copia** con tu archivo JSON para cargar tu mapa. También puedes dibujar territorios y añadir personas manualmente.

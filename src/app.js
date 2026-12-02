@@ -19,7 +19,11 @@ function counts(points){return Object.fromEntries(GROUPS.map(g=>[g.id,points.fil
 function countHTML(points){const n=counts(points);return GROUPS.map(g=>`<span><i class="dot" style="background:${g.color}"></i>${n[g.id]} ${g.plural.toLowerCase()}</span>`).join('');}
 function markerBackground(p){const colors=GROUPS.filter(g=>personGroups(p).includes(g.id)).map(g=>g.color);return colors.length===1?colors[0]:`conic-gradient(${colors.map((c,i)=>`${c} ${i*100/colors.length}% ${(i+1)*100/colors.length}%`).join(',')})`;}
 function personDot(p){return `<i class="dot multi-dot" style="background:${markerBackground(p)}"></i>`;}
-function pointIcon(p){return L.divIcon({className:'person-map-icon',html:`<span style="background:${markerBackground(p)}" role="img" aria-label="${escapeHTML(p.name+': '+groupLabels(p))}"></span>`,iconSize:[18,18],iconAnchor:[9,9],popupAnchor:[0,-10]});}
+function locationIcon(people){
+ const groups=locationGroups(people),count=people.length,size=count>99?40:count>1?34:18;
+ const label=count===1?people[0].name+': '+groupLabels(people[0]):count+' personas: '+people.map(p=>p.name+' ('+groupLabels(p)+')').join(', ');
+ return L.divIcon({className:'person-map-icon'+(count>1?' shared-location':''),html:`<span style="background:${markerBackground({groups})};width:${size}px;height:${size}px" role="img" aria-label="${escapeHTML(label)}">${count>1?'<b>'+count+'</b>':''}</span>`,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]});
+}
 function matchesFilters(p){return GROUPS.some(g=>personGroups(p).includes(g.id)&&$(g.filter).checked);}
 function setHint(message){$('hint').textContent=message;$('hint').hidden=!message;}
 function focusTerritory(layer){map.invalidateSize();const bounds=layer.getBounds();const padding=innerWidth<900?[18,65]:[24,30];const fitZoom=map.getBoundsZoom(bounds,false,L.point(padding[0]*2,padding[1]*2));map.setView(bounds.getCenter(),Math.min(18,fitZoom+0.5),{animate:true});}
@@ -50,17 +54,27 @@ function addTerritory(t){
  layer.on('pm:change',()=>{t.rings=layer.getLatLngs().map(r=>r.map(c=>[c.lat,c.lng]));repaint();changed();});
  return layer;
 }
-function pointPopup(p){return `<strong>${escapeHTML(p.name)}</strong><br>${escapeHTML(groupLabels(p))}<br><span class="popup-territories"></span><br><button class="popup-manage" data-manage-point="${escapeHTML(p.id)}">Cambiar grupo o eliminar</button>`;}
-function addPointMarker(p){
- const marker=L.marker([p.lat,p.lng],{icon:pointIcon(p),pane:'peoplePane',pmIgnore:true,snapIgnore:true,draggable:false,keyboard:true,title:p.name+': '+groupLabels(p),bubblingMouseEvents:false}).addTo(map);
- marker.bindTooltip(escapeHTML(p.name),{permanent:$('labels').checked,direction:'right',offset:[8,0],className:'person-label',interactive:true});
- marker.bindPopup(pointPopup(p));
- marker.on('popupopen',e=>{e.popup.getElement().querySelector('.popup-territories').textContent=state.polygons.filter(t=>containsPoint(p,t.rings)).map(t=>t.name).join(' · ')||'Sin territorio';});
- markers.set(p.id,marker);return marker;
+function locationSummary(people){return people.length===1?escapeHTML(people[0].name):people.length+' personas';}
+function locationDetails(people){return '<div class="location-tooltip">'+people.map(p=>`<div><strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(groupLabels(p))}</small></div>`).join('')+'</div>';}
+function locationPopup(people){
+ return `<section class="location-popup"><strong>${people.length===1?'Persona en esta ubicación':people.length+' personas en esta ubicación'}</strong>${people.map(p=>{const territories=state.polygons.filter(t=>containsPoint(p,t.rings)).map(t=>t.name).join(' · ')||'Sin territorio';return `<div class="location-person"><strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(groupLabels(p))}</small><small>${escapeHTML(territories)}</small><div class="actions"><button data-manage-point="${escapeHTML(p.id)}">Editar</button><button data-duplicate-point="${escapeHTML(p.id)}">Duplicar punto</button></div></div>`;}).join('')}</section>`;
 }
-function buildMap(){for(const l of layers.values())map.removeLayer(l);for(const m of markers.values())map.removeLayer(m);layers.clear();markers.clear();for(const t of state.polygons)addTerritory(t);for(const p of state.points)addPointMarker(p);applyPointFilters();}
+function rebuildPointMarkers(){
+ map.closePopup();for(const marker of new Set(markers.values()))map.removeLayer(marker);markers.clear();
+ for(const location of groupPeopleByLocation(state.points)){
+  const visible=location.people.filter(matchesFilters),shown=visible.length?visible:location.people;
+  const marker=L.marker([location.lat,location.lng],{icon:locationIcon(shown),pane:'peoplePane',pmIgnore:true,snapIgnore:true,draggable:false,keyboard:true,title:shown.map(p=>p.name+': '+groupLabels(p)).join('; '),bubblingMouseEvents:false});
+  marker.bindTooltip($('labels').checked?locationSummary(shown):locationDetails(shown),{permanent:$('labels').checked,direction:'right',offset:[12,0],className:'person-label',interactive:false});
+  marker.on('mouseover',()=>marker.setTooltipContent(locationDetails(shown)));
+  marker.on('mouseout',()=>{if($('labels').checked)marker.setTooltipContent(locationSummary(shown));});
+  marker.bindPopup(()=>locationPopup(shown),{maxWidth:340});
+  for(const p of location.people)markers.set(p.id,marker);
+  if(visible.length)marker.addTo(map);
+ }
+}
+function buildMap(){for(const l of layers.values())map.removeLayer(l);layers.clear();for(const t of state.polygons)addTerritory(t);applyPointFilters();}
 function fitAll(){const coords=[...state.points.map(p=>[p.lat,p.lng]),...state.polygons.filter(t=>!t.hidden).flatMap(t=>t.rings.flat())];if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
-function applyPointFilters(){for(const p of state.points){const m=markers.get(p.id);if(matchesFilters(p)){if(!map.hasLayer(m))m.addTo(map);}else if(map.hasLayer(m))map.removeLayer(m);}renderPeople();}
+function applyPointFilters(){rebuildPointMarkers();renderPeople();}
 function stopDraw(){map.pm.disableDraw();drawing=false;$('draw').hidden=false;$('finish').hidden=true;$('cancel').hidden=true;setHint('');document.body.classList.remove('editing');}
 $('draw').onclick=()=>{if(placingPoint)stopPointPlacement();endEdit();drawing=true;$('draw').hidden=true;$('finish').hidden=false;$('cancel').hidden=false;document.body.classList.add('editing');setHint('Marca al menos 3 esquinas. Toca la primera para cerrar o pulsa «Terminar dibujo».');map.pm.enableDraw('Polygon',{snappable:false,allowSelfIntersection:false,pathOptions:{color:'#126754',fillOpacity:.15}});};
 $('finish').onclick=()=>{const draw=map.pm.Draw.Polygon;if(draw._finishShape)draw._finishShape();else notify('Toca la primera esquina para cerrar el polígono.');};
@@ -86,7 +100,7 @@ function confirmAction(title,text,action){$('confirmTitle').textContent=title;$(
 $('confirmNo').onclick=()=>$('confirmDialog').close();
 $('remove').onclick=()=>{const t=territory();if(!t)return;confirmAction('Eliminar territorio',`¿Eliminar «${t.name}»? Las personas se conservarán en el mapa.`,()=>{endEdit();map.removeLayer(layers.get(t.id));layers.delete(t.id);state.polygons=state.polygons.filter(x=>x.id!==t.id);select('all');changed();notify('Territorio eliminado.');});};
 $('search').oninput=renderPeople;for(const g of GROUPS)$(g.filter).onchange=applyPointFilters;
-$('labels').onchange=()=>{for(const p of state.points){const m=markers.get(p.id);m.unbindTooltip();m.bindTooltip(escapeHTML(p.name),{permanent:$('labels').checked,direction:'right',offset:[8,0],className:'person-label',interactive:true});}};
+$('labels').onchange=rebuildPointMarkers;
 
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='termap-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Copia exportada con puntos y territorios.');};
 $('import').onclick=()=>{if(placingPoint){notify('Termina de añadir el punto o pulsa Cancelar.');return;}if(drawing){notify('Termina o cancela el dibujo primero.');return;}$('file').click();};
@@ -96,16 +110,30 @@ function stopPointPlacement(){placingPoint=false;$('addPoint').classList.remove(
 $('addPoint').onclick=()=>{if(drawing)stopDraw();endEdit();map.closePopup();placingPoint=true;$('addPoint').classList.add('primary');$('cancel').hidden=false;map.getContainer().classList.add('placing-point');document.body.classList.add('editing');setHint('Toca el mapa donde quieres añadir a la persona. Luego indica su nombre y grupo.');if(innerWidth<900)$('map').scrollIntoView({behavior:'smooth',block:'center'});};
 map.on('click',e=>{if(!placingPoint)return;pointDraft={lat:e.latlng.lat,lng:e.latlng.lng};stopPointPlacement();showPointDialog(null);});
 function openPointEditor(id){if(drawing||placingPoint){notify('Termina o cancela la acción sobre el mapa primero.');return;}const p=state.points.find(p=>p.id===id);if(!p)return;endEdit();map.closePopup();showPointDialog(p);}
-function showPointDialog(p){editingPointId=p?p.id:null;$('pointForm').reset();$('pointTitle').textContent=p?'Editar punto':'Añadir punto';$('pointNameField').hidden=!!p;$('pointName').required=!p;$('pointName').disabled=!!p;$('pointIdentity').hidden=!p;$('pointIdentity').textContent=p?p.name:'';for(const g of GROUPS)$('pointGroup-'+g.id).checked=p?personGroups(p).includes(g.id):g.id==='publicador';$('pointGroupError').textContent='';const coords=p||pointDraft;$('pointLocation').textContent=`Ubicación: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;$('pointEditNote').hidden=!p;$('deletePoint').hidden=!p;$('pointDialog').showModal();}
+function showPointDialog(p){editingPointId=p?p.id:null;$('pointForm').reset();$('pointTitle').textContent=p?'Editar punto':'Añadir punto';$('pointNameField').hidden=!!p;$('pointName').required=!p;$('pointName').disabled=!!p;$('pointIdentity').hidden=!p;$('pointIdentity').textContent=p?p.name:'';for(const g of GROUPS)$('pointGroup-'+g.id).checked=p?personGroups(p).includes(g.id):g.id==='publicador';$('pointGroupError').textContent='';const coords=p||pointDraft;$('pointLocation').textContent=`Ubicación: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;$('pointEditNote').hidden=!p;$('deletePoint').hidden=!p;$('duplicatePoint').hidden=!p;$('pointDialog').showModal();}
 $('closePoint').onclick=()=>$('pointDialog').close();
 $('pointForm').onsubmit=e=>{e.preventDefault();const groups=GROUPS.filter(g=>$('pointGroup-'+g.id).checked).map(g=>g.id);if(!groups.length){$('pointGroupError').textContent='Selecciona al menos un grupo.';return;}
  let p;
- if(editingPointId){p=state.points.find(p=>p.id===editingPointId);if(!p)return;p.groups=groups;delete p.group;const m=markers.get(p.id);m.setIcon(pointIcon(p));m.options.title=p.name+': '+groupLabels(p);m.getElement().title=m.options.title;m.setPopupContent(pointPopup(p));}
- else{const name=$('pointName').value.trim();if(!name){$('pointName').setCustomValidity('Escribe el nombre de la persona.');$('pointName').reportValidity();return;}if(!pointDraft)return;if(state.points.length>=20000){notify('Se alcanzó el límite de puntos.');return;}p={id:crypto.randomUUID?crypto.randomUUID():'p'+Date.now(),name,groups,lat:pointDraft.lat,lng:pointDraft.lng};state.points.push(p);addPointMarker(p);for(const g of GROUPS)if(groups.includes(g.id))$(g.filter).checked=true;}
+ if(editingPointId){p=state.points.find(p=>p.id===editingPointId);if(!p)return;p.groups=groups;delete p.group;}
+ else{const name=$('pointName').value.trim();if(!name){$('pointName').setCustomValidity('Escribe el nombre de la persona.');$('pointName').reportValidity();return;}if(!pointDraft)return;if(state.points.length>=20000){notify('Se alcanzó el límite de puntos.');return;}p={id:crypto.randomUUID?crypto.randomUUID():'p'+Date.now(),name,groups,lat:pointDraft.lat,lng:pointDraft.lng};state.points.push(p);for(const g of GROUPS)if(groups.includes(g.id))$(g.filter).checked=true;}
  $('pointDialog').close();pointDraft=null;applyPointFilters();repaint();changed();notify(editingPointId?'Grupos actualizados.':'Punto añadido.');};
 $('pointName').oninput=()=>$('pointName').setCustomValidity('');
-$('deletePoint').onclick=()=>{const p=state.points.find(p=>p.id===editingPointId);if(!p)return;$('pointDialog').close();confirmAction('Eliminar punto',`¿Eliminar a «${p.name}» del mapa? Se actualizarán los conteos de los territorios.`,()=>{const marker=markers.get(p.id);if(marker)map.removeLayer(marker);markers.delete(p.id);state.points=state.points.filter(x=>x.id!==p.id);repaint();changed();notify('Punto eliminado.');});};
-$('map').addEventListener('click',e=>{const button=e.target.closest('[data-manage-point]');if(button){e.stopPropagation();openPointEditor(button.dataset.managePoint);}});
+$('deletePoint').onclick=()=>{const p=state.points.find(p=>p.id===editingPointId);if(!p)return;$('pointDialog').close();confirmAction('Eliminar punto',`¿Eliminar a «${p.name}» del mapa? Se actualizarán los conteos de los territorios.`,()=>{state.points=state.points.filter(x=>x.id!==p.id);applyPointFilters();repaint();changed();notify('Punto eliminado.');});};
+function duplicatePoint(id){
+ if(drawing||placingPoint){notify('Termina o cancela la acción sobre el mapa primero.');return;}
+ const source=state.points.find(p=>p.id===id);if(!source)return;
+ if(state.points.length>=20000){notify('Se alcanzó el límite de puntos.');return;}
+ endEdit();map.closePopup();$('pointDialog').close();
+ pointDraft={lat:source.lat,lng:source.lng};showPointDialog(null);
+ $('pointTitle').textContent='Añadir persona en la misma ubicación';
+ for(const g of GROUPS)$('pointGroup-'+g.id).checked=personGroups(source).includes(g.id);
+ $('pointName').focus();
+}
+$('duplicatePoint').onclick=()=>duplicatePoint(editingPointId);
+$('map').addEventListener('click',e=>{
+ const duplicate=e.target.closest('[data-duplicate-point]');if(duplicate){e.stopPropagation();duplicatePoint(duplicate.dataset.duplicatePoint);return;}
+ const button=e.target.closest('[data-manage-point]');if(button){e.stopPropagation();openPointEditor(button.dataset.managePoint);}
+},true);
 function selectedKmlOptions(){return {polygonIds:[...$('kmlTerritories').querySelectorAll('input:checked')].map(input=>input.value),groups:GROUPS.filter(g=>$(g.kml).checked).map(g=>g.id),insideOnly:$('kmlInsideOnly').checked};}
 function updateKmlSummary(){const result=makeKml(state,selectedKmlOptions());$('kmlSummary').textContent=`Se exportarán ${result.polygonCount} territorios y ${result.pointCount} puntos.`;$('downloadKml').disabled=!result.polygonCount&&!result.pointCount;}
 $('exportKml').onclick=()=>{if(drawing||placingPoint){notify('Termina o cancela la acción sobre el mapa primero.');return;}endEdit();$('kmlTerritories').innerHTML=state.polygons.map(t=>`<label><input type="checkbox" value="${escapeHTML(t.id)}" ${t.hidden?'':'checked'}> ${escapeHTML(t.name)}</label>`).join('')||'<p>No hay territorios.</p>';for(const g of GROUPS)$(g.kml).checked=false;$('kmlInsideOnly').checked=true;updateKmlSummary();$('kmlDialog').showModal();};

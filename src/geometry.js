@@ -59,3 +59,15 @@ function makeKml(data,options){
  const folders=points.length?`<Folder><name>Personas</name>${pointPlacemarks}</Folder>`:'';
  return {xml:`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Territorios</name><Folder><name>Territorios</name>${polygons}</Folder>${folders}</Document></kml>`,polygonCount:territories.length,pointCount:points.length};
 }
+
+function groupPeopleByLocation(points){
+ const locations=new Map();
+ for(const person of points){
+  // Solo se agrupan coordenadas iguales: no se juntan casas cercanas.
+  const key=String(person.lat)+','+String(person.lng);
+  if(!locations.has(key))locations.set(key,{lat:person.lat,lng:person.lng,people:[]});
+  locations.get(key).people.push(person);
+ }
+ return [...locations.values()];
+}
+function locationGroups(people){return GROUPS.filter(group=>people.some(person=>personGroups(person).includes(group.id))).map(group=>group.id);}

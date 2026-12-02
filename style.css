@@ -7,3 +7,12 @@
 .measurements{display:flex;flex-direction:column;gap:4px;margin-top:9px;font-size:.8rem;font-weight:400;color:#526b77;line-height:1.4}.measurements strong{font-weight:650}.detail-measures{margin:0 0 16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:white;font-size:.9rem}#kmlDialog{max-height:90dvh;overflow:auto;max-width:460px}#kmlForm fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}#kmlForm legend{font-weight:650;font-size:.9rem}#kmlForm label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:.9rem}#kmlForm input{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent)}#kmlForm>p{font-size:.9rem;line-height:1.5}#kmlForm .actions{justify-content:flex-end}
 
 .orange{background:#ea580c}.green{background:#15803d}.legend{flex-wrap:wrap;max-width:calc(100% - 70px);gap:8px 12px}.multi-dot{width:14px;height:14px}.person-map-icon{background:transparent;border:0}.person-map-icon>span{display:block;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0005}.counts{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.territory-row .counts{display:grid;gap:6px 8px;font-size:.75rem}.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}.filters label{min-height:36px}#pointGroups{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:16px}#pointGroups legend{font-size:.9rem;font-weight:650}#pointGroups label{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;font-weight:500}#pointGroups input{width:18px;height:18px;accent-color:var(--accent)}.form-error{font-size:.85rem;color:#b42332}.form-error:empty{display:none}
+
+.shared-location>span{display:flex;align-items:center;justify-content:center;border-width:2px;box-shadow:0 1px 6px #0006}
+.shared-location>span>b{display:flex;align-items:center;justify-content:center;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;background:#fff;color:#183e34;font:750 14px/1 system-ui}
+.location-tooltip{max-width:270px;max-height:260px;overflow:auto;white-space:normal}
+.location-tooltip>div+div{border-top:1px solid #d9e2e8;margin-top:6px;padding-top:6px}
+.location-tooltip small,.location-popup small{display:block;font-size:12px;font-weight:400;color:#526b77;margin-top:3px}
+.location-popup{max-height:50dvh;overflow:auto;min-width:220px}
+.location-person{border-top:1px solid #d9e2e8;padding-top:10px;margin-top:10px}
+.location-popup button{font-size:.8rem;min-height:44px}
