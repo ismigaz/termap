@@ -29,10 +29,19 @@ El esquema JSON 2 usa `groups` como lista por persona. Se aceptan copias del esq
 
 El navegador comparte almacenamiento entre rutas del mismo origen `https://ismigaz.github.io`, pero cada aplicación lee únicamente sus propias claves. No borres los datos del sitio si quieres conservar tus mapas locales.
 
+## Borrado por inactividad
+
+Tras 15 días completos sin uso, Termap elimina su copia local y su fecha de actividad. El plazo se renueva al abrir datos aún vigentes o al interactuar con la app (clic, teclado, formularios o desplazamiento). Una pestaña abierta sin interacción no renueva el plazo. Se comprueba antes de cargar datos, al volver a una pestaña y cada minuto mientras la app sigue ejecutándose.
+
+Con el navegador cerrado no hay ejecución: el borrado se realiza al volver a abrir Termap, antes de mostrar la información. Los datos existentes sin fecha de actividad reciben un plazo inicial de 15 días al abrir esta versión por primera vez. No se eliminan archivos JSON exportados ni datos de otras apps. Esta función no cifra los datos ni garantiza borrado forense.
+
+La fecha de actividad se guarda en `termap-last-activity-v1`, separada de las copias JSON; importar una copia establece una nueva actividad. El borrado se propaga a otras pestañas abiertas de Termap para que no sigan mostrando ni vuelvan a guardar la copia vencida.
+
 ## Código
 
 - `index.html`: interfaz.
 - `style.css`: estilos adaptables.
+- `src/retention.js`: plazo de conservación de 15 días.
 - `src/app.js`: mapa, formularios, filtros, persistencia y exportación.
 - `src/geometry.js`: grupos, validación, geometría y generación de KML.
 - `src/data.js`: estructura inicial vacía.
@@ -43,3 +52,7 @@ Las medidas son aproximaciones sobre una esfera terrestre, sin elevación del te
 ## Versión anterior
 
 Termap se independizó del editor que ocupaba temporalmente `ismigaz/territorios-norte-app`. La versión anterior del editor está conservada allí en el commit `0875051cb76b1d138cdfef3645647cce0b18604c`. La app original de Territorios Norte se restaura desde `af4d41fc06fdbcc66fa81d4f42d2f311a5b55324`.
+
+## Verificación
+
+Ejecuta `node tests/retention.test.cjs` para comprobar el vencimiento de 15 días y la conservación de datos de otras apps.

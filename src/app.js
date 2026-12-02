@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id),KEY='termap-data-v2';
 let state,selected='all',layers=new Map(),markers=new Map(),editing=false,drawing=false,undoState=null,saveTimer,toastTimer,dirty=false,restorationMessage='',placingPoint=false,pointDraft=null,editingPointId=null;
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-try{const raw=localStorage.getItem(KEY);state=validateState(raw?JSON.parse(raw):SEED);}catch(e){state=validateState(SEED);restorationMessage='No se pudo recuperar la copia guardada. Puedes importar una copia para recuperar tus datos.';}
+let retention;
+try{retention=createTermapRetention(localStorage);const loaded=retention.load();state=validateState(loaded.raw?JSON.parse(loaded.raw):SEED);if(loaded.expired)restorationMessage='Los datos de Termap se eliminaron tras 15 días sin actividad. Importa una copia para continuar.';}catch(e){state=validateState(SEED);restorationMessage='No se pudo recuperar la copia guardada. Puedes importar una copia para recuperar tus datos.';}
 const map=L.map('map',{zoomControl:false,zoomSnap:0.25}).setView([7.91,-72.49],14);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
@@ -10,7 +11,7 @@ let tileWarned=false;tiles.on('tileerror',()=>{if(!tileWarned){tileWarned=true;n
 map.createPane('peoplePane');map.getPane('peoplePane').style.zIndex=610;
 map.pm.setLang('es');
 function notify(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500);}
-function saveNow(){clearTimeout(saveTimer);try{localStorage.setItem(KEY,JSON.stringify(state));dirty=false;$('saveState').textContent='Guardado en este navegador';}catch(e){dirty=true;$('saveState').textContent='Sin guardar · exporta una copia';notify('No se pudo guardar en el navegador. Usa «Exportar copia» para conservar los cambios.');}}
+function saveNow(){clearTimeout(saveTimer);try{if(!retention)throw Error('Almacenamiento no disponible');if(!retention.save(state)){resetExpiredData();return;}dirty=false;$('saveState').textContent='Guardado en este navegador';}catch(e){dirty=true;$('saveState').textContent='Sin guardar · exporta una copia';notify('No se pudo guardar en el navegador. Usa «Exportar copia» para conservar los cambios.');}}
 function changed(){dirty=true;$('saveState').textContent='Guardando…';clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250);}
 window.addEventListener('beforeunload',e=>{if(dirty)saveNow();if(dirty){e.preventDefault();e.returnValue='';}});
 function members(t){return state.points.filter(p=>containsPoint(p,t.rings));}
@@ -111,5 +112,36 @@ $('exportKml').onclick=()=>{if(drawing||placingPoint){notify('Termina o cancela 
 $('kmlForm').onchange=updateKmlSummary;
 $('closeKml').onclick=()=>$('kmlDialog').close();
 $('kmlForm').onsubmit=e=>{e.preventDefault();const result=makeKml(state,selectedKmlOptions());if(!result.polygonCount&&!result.pointCount)return;const url=URL.createObjectURL(new Blob([result.xml],{type:'application/vnd.google-earth.kml+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='termap-'+new Date().toISOString().slice(0,10)+'.kml';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('kmlDialog').close();notify('KML exportado: '+result.polygonCount+' territorios y '+result.pointCount+' puntos.');};
+
+function resetExpiredData(){
+  clearTimeout(saveTimer);dirty=false;
+  if(editing){const t=territory();if(t)layers.get(t.id)?.pm.disable();editing=false;$('edit').textContent='Editar límites';}
+  if(drawing)stopDraw();if(placingPoint)stopPointPlacement();
+  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+  map.closePopup();pointDraft=null;editingPointId=null;undoState=null;
+  state=validateState(SEED);selected='all';$('search').value='';$('undo').disabled=true;
+  buildMap();select('all');setHint('');
+  $('saveState').textContent='Datos eliminados por inactividad';
+  notify('Los datos de Termap se eliminaron tras 15 días sin actividad. Importa una copia para continuar.');
+}
+function checkExpiration(){
+  if(!retention)return false;
+  try{if(!retention.isExpired())return false;retention.clear();resetExpiredData();return true;}
+  catch(e){$('saveState').textContent='No se pudo comprobar el plazo';return false;}
+}
+function noteActivity(event){
+  if(document.visibilityState==='hidden'||!event.isTrusted)return;
+  if(checkExpiration()){event.preventDefault();event.stopImmediatePropagation();return;}
+  try{retention?.touch();}catch(e){$('saveState').textContent='No se pudo guardar la actividad';}
+}
+for(const eventName of ['pointerdown','keydown','input','change','wheel'])document.addEventListener(eventName,noteActivity,{capture:true,passive:false});
+setInterval(checkExpiration,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkExpiration();});
+window.addEventListener('pageshow',event=>{if(event.persisted)checkExpiration();});
+window.addEventListener('storage',event=>{
+  if((event.key===KEY&&event.newValue===null)||(event.key===null&&!localStorage.getItem(KEY)))resetExpiredData();
+  else if(event.key===retention?.activityKey)checkExpiration();
+});
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(placingPoint)stopPointPlacement();else if(drawing)stopDraw();else endEdit();}});
 buildMap();select('all');fitAll();if(!restorationMessage)saveNow();$('saveState').textContent=restorationMessage?'Revisa la recuperación':'Guardado en este navegador';if(restorationMessage)notify(restorationMessage);
