@@ -45,7 +45,7 @@ function countHTML(points){const n=counts(points);return GROUPS.map(g=>`<span><i
 function markerBackground(p){const colors=GROUPS.filter(g=>personGroups(p).includes(g.id)).map(g=>g.color);return colors.length===1?colors[0]:`conic-gradient(${colors.map((c,i)=>`${c} ${i*100/colors.length}% ${(i+1)*100/colors.length}%`).join(',')})`;}
 function personDot(p){return `<i class="dot multi-dot" style="background:${markerBackground(p)}"></i>`;}
 function locationIcon(people){
- const groups=locationGroups(people),count=people.length,size=count>99?40:count>1?34:18;
+ const groups=locationGroups(people),count=people.length,size=count>99?32:count>9?28:count>1?24:18;
  const label=count===1?people[0].name+': '+groupLabels(people[0]):count+' personas: '+people.map(p=>p.name+' ('+groupLabels(p)+')').join(', ');
  return L.divIcon({className:'person-map-icon'+(count>1?' shared-location':''),html:`<span style="background:${markerBackground({groups})};width:${size}px;height:${size}px" role="img" aria-label="${escapeHTML(label)}">${count>1?'<b>'+count+'</b>':''}</span>`,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]});
 }
@@ -286,3 +286,17 @@ $('deleteSelected').onclick=()=>{
  });
 };
 
+
+function renderMarkerExamples(){
+ const examples=[
+  {people:[{name:'Ejemplo',groups:['anciano']}],text:'Una persona de un grupo: punto de un solo color.'},
+  {people:[{name:'Ejemplo',groups:['anciano','precursor']}],text:'Una persona de varios grupos: punto dividido en colores, sin número.'},
+  {people:[{name:'Ejemplo 1',groups:['anciano']},{name:'Ejemplo 2',groups:['anciano']}],text:'Dos personas en la misma ubicación y del mismo grupo: punto algo mayor con un 2 blanco.'},
+  {people:[{name:'Ejemplo 1',groups:['anciano']},{name:'Ejemplo 2',groups:['precursor','publicador']}],text:'Dos personas en la misma ubicación con varios grupos: número blanco sobre los colores combinados.'}
+ ];
+ $('markerExamples').innerHTML=examples.map(example=>{
+  const icon=locationIcon(example.people);
+  return '<div class="symbol-row"><span class="symbol-sample" aria-hidden="true"><span class="'+icon.options.className+'">'+icon.options.html+'</span></span><p>'+example.text+'</p></div>';
+ }).join('');
+}
+renderMarkerExamples();
