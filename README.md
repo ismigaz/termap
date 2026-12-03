@@ -64,3 +64,9 @@ Termap se independizó del editor que ocupaba temporalmente `ismigaz/territorios
 ## Verificación
 
 Ejecuta `node tests/retention.test.cjs` para comprobar el vencimiento de 15 días y la conservación de datos de otras apps.
+
+## Importación selectiva y borrado múltiple
+
+Al importar JSON se eligen personas, territorios o ambos. Cada conjunto seleccionado reemplaza al actual; el otro se conserva. Se aceptan copias schema 1/2 y copias parciales con el conjunto seleccionado. Una lista vacía reemplaza con cero registros. No cambia el formato guardado.
+
+«Seleccionar personas» habilita casillas en la lista. «Seleccionar visibles» respeta territorio, grupos y búsqueda. Las personas que dejan de aparecer se desmarcan para evitar borrar elementos ocultos. El borrado exige confirmación e incluye el número y una muestra de nombres; se elimina cada registro individual, sin afectar a compañeros de ubicación. Exporta una copia para conservar un respaldo.

@@ -16,3 +16,12 @@
 .location-popup{max-height:50dvh;overflow:auto;min-width:220px}
 .location-person{border-top:1px solid #d9e2e8;padding-top:10px;margin-top:10px}
 .location-popup button{font-size:.8rem;min-height:44px}
+
+.selection-header{margin:12px 0}.selection-header button{width:100%}
+#selectionTools{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:white}
+#selectionTools .actions{display:grid;grid-template-columns:1fr}
+.person-select{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
+.person-select input,#importForm input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
+#importForm>label{display:flex;align-items:center;gap:8px;min-height:48px;margin:8px 0}
+#importDialog{max-height:90dvh;overflow:auto}
+

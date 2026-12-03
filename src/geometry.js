@@ -71,3 +71,13 @@ function groupPeopleByLocation(points){
  return [...locations.values()];
 }
 function locationGroups(people){return GROUPS.filter(group=>people.some(person=>personGroups(person).includes(group.id))).map(group=>group.id);}
+
+function applySelectiveImport(current,incoming,options){
+ if(!options.points&&!options.polygons)throw Error('Selecciona qué deseas importar.');
+ if(!incoming||![1,2].includes(incoming.schema))throw Error('La copia no tiene un formato compatible.');
+ return validateState({schema:2,points:options.points?incoming.points:current.points,polygons:options.polygons?incoming.polygons:current.polygons});
+}
+function removePeopleByIds(data,ids){
+ return {...data,points:data.points.filter(person=>!ids.has(person.id))};
+}
+
