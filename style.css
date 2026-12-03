@@ -88,3 +88,6 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 .help-colors span{display:inline-flex;gap:5px;align-items:center}
 .help-state{font-weight:750;font-size:1rem;color:#61786e}
 .help-state.error{color:#b42332}
+
+/* La vista previa permite que los clics lleguen al mapa. */
+#map .placing-preview{pointer-events:none}
