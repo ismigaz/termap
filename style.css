@@ -9,7 +9,7 @@
 .orange{background:#ea580c}.green{background:#15803d}.multi-dot{width:14px;height:14px}.person-map-icon{background:transparent;border:0}.person-map-icon>span{display:block;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0005}.counts{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.territory-row .counts{display:grid;gap:6px 8px;font-size:.75rem}.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}.filters label{min-height:36px}#pointGroups{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:16px}#pointGroups legend{font-size:.9rem;font-weight:650}#pointGroups label{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;font-weight:500}#pointGroups input{width:18px;height:18px;accent-color:var(--accent)}.form-error{font-size:.85rem;color:#b42332}.form-error:empty{display:none}
 
 .shared-location>span{display:flex;align-items:center;justify-content:center;border-width:2px;box-shadow:0 1px 6px #0006}
-.shared-location>span>b{display:flex;align-items:center;justify-content:center;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;background:#fff;color:#183e34;font:750 14px/1 system-ui}
+.shared-location>span>b{display:block;background:transparent;color:#fff;font:750 11px/1 system-ui;text-shadow:0 1px 2px #000,0 0 3px #000b}
 .location-tooltip{max-width:270px;max-height:260px;overflow:auto;white-space:normal}
 .location-tooltip>div+div{border-top:1px solid #d9e2e8;margin-top:6px;padding-top:6px}
 .location-tooltip small,.location-popup small{display:block;font-size:12px;font-weight:400;color:#526b77;margin-top:3px}
@@ -74,3 +74,17 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 .is-faded{opacity:0;pointer-events:none}
 @keyframes delayed-fade{0%,89.55%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.fade-after-delay{animation-timing-function:steps(1,end)}}
+
+/* Ejemplos de los símbolos del mapa. */
+.map-symbol-guide{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.map-symbol-guide h3{font-size:.9rem;color:#233f4c;margin:0 0 12px}
+.symbol-row{display:flex;align-items:center;gap:12px;min-height:42px;margin:6px 0;line-height:1.45}
+.symbol-sample{display:flex;align-items:center;justify-content:center;flex:0 0 38px;min-height:34px}
+.symbol-sample .person-map-icon{position:static}
+.symbol-sample .icon{width:22px;height:22px}
+.symbol-sample .eye-on{color:#15803d}.symbol-sample .eye-off{color:#b42332}
+.symbol-row p{margin:0}
+.help-colors{display:flex;gap:8px 12px;flex-wrap:wrap;margin-top:12px;font-size:.75rem}
+.help-colors span{display:inline-flex;gap:5px;align-items:center}
+.help-state{font-weight:750;font-size:1rem;color:#61786e}
+.help-state.error{color:#b42332}
