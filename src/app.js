@@ -217,7 +217,14 @@ function updateSelectionControls(){
  $('selectVisible').disabled=!inputs.length;
  $('selectVisible').textContent=inputs.length&&inputs.every(input=>input.checked)?'Desmarcar visibles':'Seleccionar visibles';
 }
-$('toggleSelection').onclick=()=>{selectingPeople=!selectingPeople;selectedPointIds.clear();renderPeople();};
+$('toggleSelection').onclick=()=>{
+ selectingPeople=!selectingPeople;selectedPointIds.clear();renderPeople();
+ if(selectingPeople){
+  const firstCheckbox=$('people').querySelector('[data-select-point]');
+  if(firstCheckbox)firstCheckbox.scrollIntoView({block:'nearest',inline:'nearest'});
+  else notify('No hay personas en esta lista. Revisa el territorio, la búsqueda y los filtros.');
+ }
+};
 $('people').addEventListener('change',e=>{
  const input=e.target.closest('[data-select-point]');if(!input)return;
  if(input.checked)selectedPointIds.add(input.dataset.selectPoint);else selectedPointIds.delete(input.dataset.selectPoint);
