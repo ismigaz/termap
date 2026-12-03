@@ -1,11 +1,112 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Termap · Territorios y personas</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="vendor/geoman.css"><link rel="stylesheet" href="style.css?v=2.5"></head><body><header><div><span class="eyebrow">TERRITORIOS Y PERSONAS</span><h1>Termap</h1></div><span id="saveState" role="status">Iniciando…</span></header>
-<main><section class="mapwrap" aria-label="Mapa interactivo"><div id="map"></div><div class="mapbar"><button id="addPoint">＋ Añadir punto</button><button id="draw" class="primary">＋ Dibujar territorio</button><button id="finish" hidden>Terminar dibujo</button><button id="cancel" hidden>Cancelar</button><label class="toggle"><input id="labels" type="checkbox" checked> Nombres</label></div><div id="hint" hidden></div><div class="legend"><span><i class="dot blue"></i>Ancianos</span><span><i class="dot purple"></i>Ministeriales</span><span><i class="dot orange"></i>Precursores</span><span><i class="dot green"></i>Publicadores</span></div></section>
-<aside><div class="asidehead"><h2>Territorios</h2><span id="total"></span></div><p class="visibility-help">Usa el ojo para mostrar u ocultar cada polígono. Los conteos se conservan. Una persona puede pertenecer a varios grupos; el total cuenta personas únicas.</p><div id="cards"></div><button id="outside" class="subtle full"></button><p id="overlaps" class="notice" hidden></p>
+<!doctype html>
+<!-- Lucide icons: ISC license. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ -->
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Termap · Territorios y personas</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="vendor/geoman.css"><link rel="stylesheet" href="style.css?v=2.6"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22%23126754%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%3E%0A%20%20%3Cpath%20d%3D%22M20%2010c0%204.993-5.539%2010.193-7.399%2011.799a1%201%200%200%201-1.202%200C9.539%2020.193%204%2014.993%204%2010a8%208%200%200%201%2016%200%22%20%2F%3E%0A%20%20%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%223%22%20%2F%3E%0A%3C%2Fsvg%3E%0A"></head><body><header><div><span class="eyebrow">TERRITORIOS Y PERSONAS</span><div class="title-row"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+  <circle cx="12" cy="10" r="3" />
+</svg>
+<h1>Termap</h1><span id="saveState" class="save-state" role="status" aria-label="Iniciando" title="Iniciando"><span aria-hidden="true">…</span></span></div></div></header>
+<main><section class="mapwrap" aria-label="Mapa interactivo"><div id="map"></div><div class="mapbar"><button id="addPoint" class="map-action" aria-label="Añadir punto" aria-pressed="false" title="Añadir punto: toca de nuevo para cancelar"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+  <path d="M12 7v6" />
+  <path d="M9 10h6" />
+</svg>
+<span class="action-label">Añadir punto</span></button><button id="draw" class="map-action" aria-label="Dibujar territorio" aria-pressed="false" title="Dibujar territorio: toca de nuevo para cancelar"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12.828 4.813 5.344 2.375" />
+  <path d="m15.769 18.153 3.461-8.306" />
+  <path d="m5.687 14.074 7.625 4.852" />
+  <path d="M9.772 5.579 5.228 11.42" />
+  <circle cx="11" cy="4" r="2" />
+  <circle cx="15" cy="20" r="2" />
+  <circle cx="20" cy="8" r="2" />
+  <circle cx="4" cy="13" r="2" />
+</svg>
+<span class="action-label">Dibujar territorio</span></button><label class="toggle"><input id="labels" type="checkbox" checked> Nombres</label></div><div id="hint" hidden></div></section>
+<aside><div class="asidehead"><h2>Territorios</h2><span id="total"></span></div><div id="cards"></div><button id="outside" class="subtle full"></button><p id="overlaps" class="notice" hidden></p>
 <section class="detail"><div class="asidehead"><h2 id="detailTitle">Personas</h2><span id="detailCount"></span></div><div id="territoryMeasures" class="measurements detail-measures" hidden></div><div id="editTools" hidden><label for="territoryName">Nombre del territorio</label><div class="namebar"><input id="territoryName" maxlength="80"><input id="territoryColor" type="color" aria-label="Color del territorio"></div><div class="actions"><button id="edit">Editar límites</button><button id="undo" disabled>Deshacer</button><button id="remove" class="danger">Eliminar</button></div></div><label class="searchlabel" for="search">Buscar en esta lista</label><input id="search" type="search" placeholder="Nombre de la persona…"><div class="filters"><label><input id="elders" type="checkbox" checked> <i class="dot blue"></i>Ancianos</label><label><input id="servants" type="checkbox" checked> <i class="dot purple"></i>Ministeriales</label><label><input id="pioneers" type="checkbox" checked> <i class="dot orange"></i>Precursores</label><label><input id="publishers" type="checkbox" checked> <i class="dot green"></i>Publicadores</label></div><div class="selection-header"><button id="toggleSelection" aria-pressed="false">Seleccionar personas</button></div><div id="selectionTools" hidden><span id="selectionCount" role="status">0 seleccionadas</span><div class="actions"><button id="selectVisible">Seleccionar visibles</button><button id="deleteSelected" class="danger" disabled>Eliminar seleccionadas</button></div><p class="point-location">La selección solo incluye las personas visibles en esta lista.</p></div><div id="people"></div></section>
-<footer><div class="actions"><button id="exportKml">Exportar KML</button><button id="export">Exportar copia</button><button id="import">Importar copia</button><input id="file" type="file" accept=".json,application/json" hidden></div><p>Guardado local. Los datos se eliminan tras 15 días sin actividad. Compatible con las copias anteriores. Exporta una copia para llevar los cambios a otro dispositivo.</p><details><summary>Cómo usar el editor</summary><p>Para añadir un punto, pulsa «Añadir punto», toca su ubicación en el mapa e indica el nombre y el grupo. En los puntos existentes, «Editar» permite cambiar solo sus grupos o eliminar el punto con confirmación.</p><p>Las personas con las mismas coordenadas comparten un marcador con su número. Pasa el ratón o toca el punto para ver sus nombres y categorías. Usa «Duplicar punto» para añadir otra persona allí, sin cambiar la original. Los colores del punto combinan las categorías de las personas visibles según los filtros.</p><p>Toca un punto o su nombre para identificarlo. Selecciona un territorio para ver su lista de personas.</p><p>Para dibujar, marca al menos tres esquinas y toca la primera para cerrar. En «Editar límites», arrastra las esquinas; los puntos intermedios permiten agregar otras. Los conteos se actualizan mientras editas.</p><p>El ojo junto a cada territorio oculta o muestra su forma y su nombre, sin borrar el territorio ni cambiar sus conteos. Su visibilidad se guarda y se incluye en las copias exportadas. Para editar un territorio oculto, muéstralo primero.</p><p>Los puntos en el borde se incluyen. Si dos territorios se superponen, la persona aparece en ambos. Las casillas de los grupos filtran el mapa y la lista, sin cambiar los conteos.</p><p>El área en km² y el perímetro en metros son aproximaciones sobre la superficie terrestre, sin considerar elevaciones. Se recalculan al editar límites. Si hay huecos, su área se resta y sus bordes se suman al perímetro.</p><p>«Exportar KML» permite elegir territorios y qué grupos incluir; «Exportar copia» conserva todos los datos para recuperarlos en esta app.</p><p>«Importar copia» permite reemplazar solo los territorios, solo las personas o ambos. Lo no marcado se conserva. «Seleccionar personas» permite marcar varias y eliminarlas con confirmación; «Seleccionar visibles» respeta los filtros y la búsqueda.</p><p>Los datos son una copia del mapa compartido. Los cambios no se sincronizan con Google Maps. El fondo de calles necesita internet.</p><p>Leaflet 1.9.4 · Leaflet-Geoman Free 2.18.3 </p></details><p class="site-version" aria-label="Versión del sitio" style="margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);text-align:right;font-size:.75rem;color:#5a717d">Termap v2.5</p></footer></aside></main><div id="toast" role="status" aria-live="polite" hidden></div>
+<footer><div class="actions"><button id="exportKml">Exportar KML</button><button id="export">Exportar copia</button><button id="import">Importar copia</button><input id="file" type="file" accept=".json,application/json" hidden></div><p>Guardado local. Los datos se eliminan tras 15 días sin actividad. Compatible con las copias anteriores. Exporta una copia para llevar los cambios a otro dispositivo.</p><details><summary>Cómo usar el editor</summary><p>Usa el ojo para mostrar u ocultar cada polígono. Los conteos se conservan. Una persona puede pertenecer a varios grupos; el total cuenta personas únicas.</p><p><span class="help-icon"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+  <path d="M12 7v6" />
+  <path d="M9 10h6" />
+</svg>
+</span> Para añadir un punto, activa «Añadir punto» (en móvil, el pin con +), toca su ubicación en el mapa e indica el nombre y el grupo. En los puntos existentes, «Editar» permite cambiar solo sus grupos o eliminar el punto con confirmación.</p><p>Las personas con las mismas coordenadas comparten un marcador con su número. Pasa el ratón o toca el punto para ver sus nombres y categorías. Usa «Duplicar punto» para añadir otra persona allí, sin cambiar la original. Los colores del punto combinan las categorías de las personas visibles según los filtros.</p><p>Toca un punto o su nombre para identificarlo. Selecciona un territorio para ver su lista de personas.</p><p><span class="help-icon"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12.828 4.813 5.344 2.375" />
+  <path d="m15.769 18.153 3.461-8.306" />
+  <path d="m5.687 14.074 7.625 4.852" />
+  <path d="M9.772 5.579 5.228 11.42" />
+  <circle cx="11" cy="4" r="2" />
+  <circle cx="15" cy="20" r="2" />
+  <circle cx="20" cy="8" r="2" />
+  <circle cx="4" cy="13" r="2" />
+</svg>
+</span> Para dibujar, activa «Dibujar territorio» (en móvil, el polígono con vértices), marca al menos tres esquinas y toca la primera para cerrar. Toca otra vez el botón activo para cancelar. Solo una de estas herramientas puede estar activa a la vez. En «Editar límites», arrastra las esquinas; los puntos intermedios permiten agregar otras. Los conteos se actualizan mientras editas.</p><p>El ojo junto a cada territorio oculta o muestra su forma y su nombre, sin borrar el territorio ni cambiar sus conteos. Su visibilidad se guarda y se incluye en las copias exportadas. Para editar un territorio oculto, muéstralo primero.</p><p>Los puntos en el borde se incluyen. Si dos territorios se superponen, la persona aparece en ambos. Las casillas de los grupos filtran el mapa y la lista, sin cambiar los conteos.</p><p>El área en km² y el perímetro en metros son aproximaciones sobre la superficie terrestre, sin considerar elevaciones. Se recalculan al editar límites. Si hay huecos, su área se resta y sus bordes se suman al perímetro.</p><p>«Exportar KML» permite elegir territorios y qué grupos incluir; «Exportar copia» conserva todos los datos para recuperarlos en esta app.</p><p>«Importar copia» permite reemplazar solo los territorios, solo las personas o ambos. Lo no marcado se conserva. «Seleccionar personas» permite marcar varias y eliminarlas con confirmación; «Seleccionar visibles» respeta los filtros y la búsqueda.</p><p>Los datos son una copia del mapa compartido. Los cambios no se sincronizan con Google Maps. El fondo de calles necesita internet. La escala inferior indica distancias aproximadas y se adapta al zoom. Los colores de los grupos se muestran en los filtros de personas.</p><p>El icono junto al título indica guardado local (marca de verificación), cambios pendientes (puntos) o un problema (signo de exclamación). El guardado es automático; si falla, se muestra un aviso para que exportes una copia.</p><p>Leaflet 1.9.4 · Leaflet-Geoman Free 2.18.3 </p></details><p class="site-version" aria-label="Versión del sitio" style="margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);text-align:right;font-size:.75rem;color:#5a717d">Termap v2.6</p></footer></aside></main><div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="confirmDialog"><h2 id="confirmTitle">Confirmar</h2><p id="confirmText"></p><div class="actions"><button id="confirmNo">Cancelar</button><button id="confirmYes" class="primary">Confirmar</button></div></dialog>
 
 <dialog id="importDialog" aria-labelledby="importTitle"><form id="importForm"><h2 id="importTitle">Importar copia</h2><p>Elige qué datos del archivo deseas importar.</p><label><input id="importPolygons" type="checkbox"> Territorios / polígonos (<span id="importPolygonsCount"></span>)</label><label><input id="importPoints" type="checkbox"> Personas / puntos (<span id="importPointsCount"></span>)</label><p id="importSummary" role="status"></p><p class="point-location">Lo marcado reemplaza esos datos en este navegador; no se añade a los existentes. Exporta una copia antes si deseas conservarlos.</p><p id="importError" class="form-error" role="alert"></p><div class="actions"><button id="closeImport" type="button">Cancelar</button><button id="applyImport" type="submit" class="primary">Importar selección</button></div></form></dialog>
 <dialog id="pointDialog" aria-labelledby="pointTitle"><form id="pointForm"><h2 id="pointTitle">Añadir punto</h2><p id="pointIdentity" class="point-identity" hidden></p><div id="pointNameField"><label for="pointName">Nombre de la persona</label><input id="pointName" type="text" maxlength="300" required autocomplete="off"></div><fieldset id="pointGroups"><legend>Grupos de la persona</legend><label><input id="pointGroup-anciano" type="checkbox"> <i class="dot blue"></i>Anciano</label><label><input id="pointGroup-siervo" type="checkbox"> <i class="dot purple"></i>Ministerial</label><label><input id="pointGroup-precursor" type="checkbox"> <i class="dot orange"></i>Precursor</label><label><input id="pointGroup-publicador" type="checkbox"> <i class="dot green"></i>Publicador</label></fieldset><p id="pointGroupError" class="form-error" role="alert"></p><p id="pointLocation" class="point-location"></p><p id="pointEditNote" class="point-location" hidden>Puedes seleccionar varios grupos. El nombre y la ubicación se conservan.</p><div class="actions"><button type="button" id="duplicatePoint" hidden>Duplicar punto</button><button type="button" id="deletePoint" class="danger" hidden>Eliminar punto</button><button type="button" id="closePoint">Cancelar</button><button type="submit" class="primary">Guardar punto</button></div></form></dialog>
 
-<dialog id="kmlDialog" aria-labelledby="kmlTitle"><form id="kmlForm"><h2 id="kmlTitle">Exportar KML</h2><p>Elige los territorios y los puntos que quieres incluir.</p><fieldset><legend>Territorios</legend><div id="kmlTerritories"></div></fieldset><fieldset><legend>Puntos opcionales</legend><label><input id="kmlElders" type="checkbox"> Ancianos</label><label><input id="kmlServants" type="checkbox"> Ministeriales</label><label><input id="kmlPioneers" type="checkbox"> Precursores</label><label><input id="kmlPublishers" type="checkbox"> Publicadores</label><label><input id="kmlInsideOnly" type="checkbox" checked> Solo puntos dentro de los territorios seleccionados</label></fieldset><p id="kmlSummary" role="status"></p><p class="point-location">Cada persona se exporta una sola vez aunque tenga varios grupos. Sin marcar los grupos, se exportan únicamente los polígonos. El KML se puede abrir en Google Earth o importar en My Maps.</p><div class="actions"><button type="button" id="closeKml">Cancelar</button><button type="submit" id="downloadKml" class="primary">Descargar KML</button></div></form></dialog><script src="vendor/leaflet.js"></script><script src="vendor/geoman.js"></script><script src="src/data.js"></script><script src="src/geometry.js"></script><script src="src/retention.js"></script><script src="src/app.js?v=2.5"></script></body></html>
+<dialog id="kmlDialog" aria-labelledby="kmlTitle"><form id="kmlForm"><h2 id="kmlTitle">Exportar KML</h2><p>Elige los territorios y los puntos que quieres incluir.</p><fieldset><legend>Territorios</legend><div id="kmlTerritories"></div></fieldset><fieldset><legend>Puntos opcionales</legend><label><input id="kmlElders" type="checkbox"> Ancianos</label><label><input id="kmlServants" type="checkbox"> Ministeriales</label><label><input id="kmlPioneers" type="checkbox"> Precursores</label><label><input id="kmlPublishers" type="checkbox"> Publicadores</label><label><input id="kmlInsideOnly" type="checkbox" checked> Solo puntos dentro de los territorios seleccionados</label></fieldset><p id="kmlSummary" role="status"></p><p class="point-location">Cada persona se exporta una sola vez aunque tenga varios grupos. Sin marcar los grupos, se exportan únicamente los polígonos. El KML se puede abrir en Google Earth o importar en My Maps.</p><div class="actions"><button type="button" id="closeKml">Cancelar</button><button type="submit" id="downloadKml" class="primary">Descargar KML</button></div></form></dialog><script src="vendor/leaflet.js"></script><script src="vendor/geoman.js"></script><script src="src/data.js"></script><script src="src/geometry.js"></script><script src="src/retention.js"></script><script src="src/app.js?v=2.6"></script></body></html>
