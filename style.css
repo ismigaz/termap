@@ -50,3 +50,27 @@
  .mapbar .action-label{display:none}
  .mapbar .toggle{font-size:.8rem}
 }
+
+/* Termap v2.7: encabezado y pie de mapa. */
+header{min-height:64px;height:64px;padding:10px 18px}
+header .brand{min-width:0;flex-shrink:0}
+.title-row{margin-top:0}
+header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
+@media(min-width:900px){main{height:calc(100dvh - 64px)}}
+@media(max-width:899px){header{height:60px;min-height:60px;padding:10px 12px}header .eyebrow{font-size:.6rem;max-width:130px}}
+@media(max-width:340px){header .eyebrow{font-size:.55rem;letter-spacing:.04em}}
+.mapbar .labels-toggle{width:44px;height:44px;padding:10px;color:#15803d}
+.mapbar .labels-toggle[aria-pressed="true"],.mapbar .labels-toggle[aria-pressed="true"]:hover{background:white;border-color:var(--line);color:#15803d;box-shadow:0 2px 10px #152d3415}
+.mapbar .labels-toggle[aria-pressed="false"]{color:#b42332;background:white}
+.map-credits{position:absolute;bottom:0;right:0;z-index:800;display:flex;align-items:flex-end;gap:7px;max-width:100%;padding:0 3px 2px;background:#ffffff73}
+#map .map-credits .leaflet-control{float:none;clear:none;margin:0;box-shadow:none}
+#map .map-credits .leaflet-control-attribution{background:transparent;padding:0;font:10px/13px system-ui;min-width:0}
+#map .map-credits .leaflet-control-scale{flex-shrink:0;margin:0 0 0 28px;padding-top:2px}
+#map .map-credits .leaflet-control-scale-line{position:relative;height:8px;border:0;padding:0;background:none;overflow:visible;color:#171717;line-height:10px;box-sizing:content-box}
+.scale-label{position:absolute;right:calc(100% + 5px);bottom:-1px;white-space:nowrap;font:10px/10px system-ui}
+.scale-rail{position:absolute;left:0;right:0;bottom:0;height:5px;border:solid #171717;border-width:0 2px 2px}
+#map .leaflet-control-zoom{margin-bottom:25px}
+.fade-after-delay{animation:delayed-fade 3.35s linear forwards}
+.is-faded{opacity:0;pointer-events:none}
+@keyframes delayed-fade{0%,89.55%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fade-after-delay{animation-timing-function:steps(1,end)}}
