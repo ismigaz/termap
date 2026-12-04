@@ -119,3 +119,6 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 .territory-visibility .visibility-toggle[aria-pressed=mixed]{color:#806120;background:#fff7e6}
 
 .visibility-example svg{width:22px;height:22px;fill:none;stroke:#126754;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.visibility-example svg+svg{stroke:#9e343c}
+
+/* Solo oculta las etiquetas de territorios; conserva sus polígonos y puntos. */
+#map.territory-names-hidden .leaflet-tooltip.territory-label{display:none!important}

@@ -88,3 +88,9 @@ Todas las personas, encima de los territorios, permite regresar al listado gener
 Tres controles laterales: Todo, Territorio y Personas. Todo oculta ambos cuando están visibles o parcialmente ocultos (ámbar). Solo cuando ambos están ocultos (rojo), muestra ambos. Territorio conserva `hidden`; Personas usa el booleano opcional `pointsHidden`. Las copias anteriores no requieren migración: la ausencia de `pointsHidden` significa puntos visibles. Ambos estados se guardan localmente y en las copias JSON.
 
 La ocultación de personas afecta exclusivamente a los marcadores, etiquetas y agrupaciones del mapa. La lista y los conteos completos siguen disponibles; pulsar una persona oculta explica cómo mostrarla. En intersecciones o bordes compartidos, cualquier territorio con `pointsHidden` oculta la ubicación, sin duplicar personas. Sin territorio muestra la lista de personas fuera de todos los polígonos, independientemente de la visibilidad de estos. Exportar KML mantiene sus opciones explícitas y no elimina personas por estar ocultas en el mapa.
+
+## Nombres de territorios (v2.17)
+
+El botón global de etiqueta muestra/oculta los nombres de todos los territorios en el mapa. Es independiente del ojo de nombres de personas y no cambia polígonos, puntos ni conteos. Usa una clase CSS en el contenedor del mapa, de modo que también se aplica al crear, editar o importar territorios. Verde indica visible; rojo tachado indica oculto. La ayuda incluye ambos iconos.
+
+La preferencia se guarda como booleano textual en localStorage (`termap-territory-labels-visible`), por dispositivo y origen, fuera de la copia de datos. Ausente, los nombres se muestran. Se sincroniza entre pestañas y los fallos de escritura se notifican sin bloquear la vista. No requiere migración ni cambia el JSON exportado. La retención de datos de 15 días sigue funcionando; esta preferencia visual no contiene personas ni territorios y se conserva.

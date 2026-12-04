@@ -6,6 +6,9 @@ let pendingImport=null,selectingPeople=false;
 const selectedPointIds=new Set();
 let retention,hintTimer,saveStatusTimer;
 let labelsVisible=true;
+const TERRITORY_LABELS_KEY='termap-territory-labels-visible';
+let territoryLabelsVisible=true;
+try{territoryLabelsVisible=localStorage.getItem(TERRITORY_LABELS_KEY)!=='false';}catch(e){/* La vista sigue disponible si el almacenamiento está bloqueado. */}
 let pointPreview=null;
 try{retention=createTermapRetention(localStorage);const loaded=retention.load();state=validateState(loaded.raw?JSON.parse(loaded.raw):SEED);if(loaded.expired)restorationMessage='Los datos de Termap se eliminaron tras 15 días sin actividad. Importa una copia para continuar.';}catch(e){state=validateState(SEED);restorationMessage='No se pudo recuperar la copia guardada. Puedes importar una copia para recuperar tus datos.';}
 const map=L.map('map',{zoomControl:false,zoomSnap:0.25}).setView([7.91,-72.49],14);
@@ -186,11 +189,24 @@ $('confirmNo').onclick=()=>$('confirmDialog').close();
 $('remove').onclick=()=>{const t=territory();if(!t)return;confirmAction('Eliminar territorio',`¿Eliminar «${t.name}»? Las personas se conservarán en el mapa.`,()=>{endEdit();map.removeLayer(layers.get(t.id));layers.delete(t.id);state.polygons=state.polygons.filter(x=>x.id!==t.id);rebuildPointMarkers();select('all');changed();notify('Territorio eliminado.');});};
 $('search').oninput=renderPeople;for(const g of GROUPS)$(g.filter).onchange=applyPointFilters;
 $('labels').onclick=()=>{
- labelsVisible=!labelsVisible;const button=$('labels'),label=labelsVisible?'Ocultar nombres':'Mostrar nombres';
+ labelsVisible=!labelsVisible;const button=$('labels'),label=labelsVisible?'Ocultar nombres de personas':'Mostrar nombres de personas';
  button.setAttribute('aria-pressed',String(labelsVisible));button.setAttribute('aria-label',label);button.title=label;
  button.innerHTML=labelsVisible?"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c5.5 0 9 7 9 7a17 17 0 0 1-2.7 3.4M6.2 6.2A18 18 0 0 0 3 12s3.5 7 9 7a10 10 0 0 0 5.2-1.5\"/></svg>";
  rebuildPointMarkers();
 };
+
+function updateTerritoryLabels(){
+ $('map').classList.toggle('territory-names-hidden',!territoryLabelsVisible);
+ const button=$('territoryLabels'),label=(territoryLabelsVisible?'Ocultar':'Mostrar')+' nombres de territorios';
+ button.setAttribute('aria-pressed',String(territoryLabelsVisible));button.setAttribute('aria-label',label);button.title=label;
+ button.innerHTML='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m20.59 13.41-7.18 7.18a2 2 0 0 1-2.82 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><path d="M7 7h.01"/>OFF</svg>'.replace('OFF',territoryLabelsVisible?'':'<path d="m3 3 18 18"/>');
+}
+$('territoryLabels').onclick=()=>{
+ territoryLabelsVisible=!territoryLabelsVisible;updateTerritoryLabels();
+ try{localStorage.setItem(TERRITORY_LABELS_KEY,String(territoryLabelsVisible));}
+ catch(e){notify('La vista se actualizó, pero no se pudo guardar esta preferencia en el navegador.');}
+};
+updateTerritoryLabels();
 
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='termap-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Copia exportada con puntos y territorios.');};
 $('import').onclick=()=>{if(placingPoint){notify('Termina de añadir el punto o vuelve a tocar «Añadir punto».');return;}if(drawing){notify('Termina o cancela el dibujo primero.');return;}$('file').click();};
@@ -320,6 +336,7 @@ setInterval(checkExpiration,60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkExpiration();});
 window.addEventListener('pageshow',event=>{if(event.persisted)checkExpiration();});
 window.addEventListener('storage',event=>{
+  if(event.key===TERRITORY_LABELS_KEY||event.key===null){territoryLabelsVisible=event.key===null||event.newValue!=='false';updateTerritoryLabels();}
   if((event.key===KEY&&event.newValue===null)||(event.key===null&&!localStorage.getItem(KEY)))resetExpiredData();
   else if(event.key===retention?.activityKey)checkExpiration();
 });
