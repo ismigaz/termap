@@ -72,10 +72,36 @@ function groupPeopleByLocation(points){
 }
 function locationGroups(people){return GROUPS.filter(group=>people.some(person=>personGroups(person).includes(group.id))).map(group=>group.id);}
 
+// Una ubicación puede pertenecer a varios territorios, incluso en sus bordes.
+function pointTerritoryKey(point,polygons){
+ return JSON.stringify(polygons.filter(t=>containsPoint(point,t.rings)).map(t=>t.id).sort());
+}
+function includeImportedRecords(current,incoming,type){
+ const output=current.slice(),byId=new Map(current.map(item=>[item.id,item]));
+ const fingerprint=item=>type==='points'
+  ?JSON.stringify([item.name,item.lat,item.lng,[...personGroups(item)].sort()])
+  :JSON.stringify([item.name,item.color.toLowerCase(),item.rings,!!item.hidden]);
+ for(const item of incoming){
+  const existing=byId.get(item.id);
+  if(existing&&fingerprint(existing)===fingerprint(item))continue;
+  let id=item.id;
+  if(existing){
+   const prefix=item.id.slice(0,80);let n=1;
+   do{id=prefix+'-import-'+n++;}while(byId.has(id));
+  }
+  // También evita repetir una versión conflictiva que ya se incluyó antes.
+  if(existing&&output.some(record=>record.id.startsWith(item.id.slice(0,80)+'-import-')&&fingerprint(record)===fingerprint(item)))continue;
+  const record={...item,id};output.push(record);byId.set(id,record);
+ }
+ return output;
+}
 function applySelectiveImport(current,incoming,options){
  if(!options.points&&!options.polygons)throw Error('Selecciona qué deseas importar.');
  if(!incoming||![1,2].includes(incoming.schema))throw Error('La copia no tiene un formato compatible.');
- return validateState({schema:2,points:options.points?incoming.points:current.points,polygons:options.polygons?incoming.polygons:current.polygons});
+ const mode=options.mode||'replace';if(!['replace','include'].includes(mode))throw Error('Elige Reemplazar o Incluir.');
+ const imported=validateState({schema:incoming.schema,points:options.points?incoming.points:[],polygons:options.polygons?incoming.polygons:[]});
+ const choose=type=>!options[type]?current[type]:mode==='include'?includeImportedRecords(current[type],imported[type],type):imported[type];
+ return validateState({schema:2,points:choose('points'),polygons:choose('polygons')});
 }
 function removePeopleByIds(data,ids){
  return {...data,points:data.points.filter(person=>!ids.has(person.id))};

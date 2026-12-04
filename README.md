@@ -33,7 +33,7 @@ Los datos se guardan automáticamente en `localStorage` con la clave exclusiva `
 
 Entre navegadores o dispositivos usa Exportar copia e Importar copia. Una importación guarda los datos solo en ese navegador; no los sube a GitHub ni los incorpora al código público. Las copias que Termap ya tenga guardadas se conservan al actualizar la aplicación.
 
-El esquema JSON 2 usa `groups` como lista por persona. Se aceptan copias del esquema 1 (campo `group`) y se convierten automáticamente al esquema 2. No hace falta borrar datos. La importación reemplaza los datos tras confirmación. Las copias nuevas con varios grupos se deben abrir en Termap, no en el editor antiguo.
+El esquema JSON 2 usa `groups` como lista por persona. Se aceptan copias del esquema 1 (campo `group`) y se convierten automáticamente al esquema 2. No hace falta borrar datos. La importación permite reemplazar o incluir los datos seleccionados. Las copias nuevas con varios grupos se deben abrir en Termap, no en el editor antiguo.
 
 El navegador comparte almacenamiento entre rutas del mismo origen `https://ismigaz.github.io`, pero cada aplicación lee únicamente sus propias claves. No borres los datos del sitio si quieres conservar tus mapas locales.
 
@@ -67,10 +67,18 @@ Ejecuta `node tests/retention.test.cjs` para comprobar el vencimiento de 15 día
 
 ## Importación selectiva y borrado múltiple
 
-Al importar JSON se eligen personas, territorios o ambos. Cada conjunto seleccionado reemplaza al actual; el otro se conserva. Se aceptan copias schema 1/2 y copias parciales con el conjunto seleccionado. Una lista vacía reemplaza con cero registros. No cambia el formato guardado.
+Al importar JSON se eligen personas, territorios o ambos. Se elige Reemplazar o Incluir para los conjuntos seleccionados; lo no seleccionado se conserva. Se aceptan copias schema 1/2 y copias parciales con el conjunto seleccionado. Una lista vacía reemplaza con cero registros. No cambia el formato guardado.
 
 «Seleccionar personas» habilita casillas en la lista. «Seleccionar visibles» respeta territorio, grupos y búsqueda. Las personas que dejan de aparecer se desmarcan para evitar borrar elementos ocultos. El borrado exige confirmación e incluye el número y una muestra de nombres; se elimina cada registro individual, sin afectar a compañeros de ubicación. Exporta una copia para conservar un respaldo.
 
 ## Agrupaciones y abanico
 
 Leaflet.markercluster 1.5.3 se incluye localmente con su licencia MIT. Cada marcador sigue representando una ubicación exacta y puede contener varias personas. Al alejar, los marcadores cercanos se reúnen en recuadros neutros cuyo número suma personas visibles, no ubicaciones. Al tocar se acerca el mapa o se despliegan los marcadores en abanico si no se separarían con más zoom. Los filtros recalculan colores y totales. La lista puede revelar personas dentro de agrupaciones. No se modifican coordenadas, categorías, copias JSON ni el esquema 2; el fondo original se conserva.
+
+## Territorios, importación y listado general (v2.14)
+
+Las agrupaciones se separan por el conjunto exacto de territorios que contiene cada ubicación (incluidos bordes y superposiciones). Los puntos sin territorio se agrupan aparte. Ocultar un polígono conserva su pertenencia; editar, crear, eliminar o deshacer límites recalcula las agrupaciones. No se duplican personas en las intersecciones.
+
+Importar ofrece Reemplazar e Incluir para personas, territorios o ambos. Lo no seleccionado siempre se conserva. Incluir omite el mismo registro con igual ID y contenido; un ID con contenido distinto se añade con un ID nuevo, sin sobrescribir lo existente. Se mantienen los límites de 20.000 personas y 1.000 territorios. El esquema sigue siendo 2 y no requiere migración.
+
+Todas las personas, encima de los territorios, permite regresar al listado general conservando la búsqueda y los filtros de grupos.
