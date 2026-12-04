@@ -70,3 +70,7 @@ Ejecuta `node tests/retention.test.cjs` para comprobar el vencimiento de 15 día
 Al importar JSON se eligen personas, territorios o ambos. Cada conjunto seleccionado reemplaza al actual; el otro se conserva. Se aceptan copias schema 1/2 y copias parciales con el conjunto seleccionado. Una lista vacía reemplaza con cero registros. No cambia el formato guardado.
 
 «Seleccionar personas» habilita casillas en la lista. «Seleccionar visibles» respeta territorio, grupos y búsqueda. Las personas que dejan de aparecer se desmarcan para evitar borrar elementos ocultos. El borrado exige confirmación e incluye el número y una muestra de nombres; se elimina cada registro individual, sin afectar a compañeros de ubicación. Exporta una copia para conservar un respaldo.
+
+## Agrupaciones y abanico
+
+Leaflet.markercluster 1.5.3 se incluye localmente con su licencia MIT. Cada marcador sigue representando una ubicación exacta y puede contener varias personas. Al alejar, los marcadores cercanos se reúnen en recuadros neutros cuyo número suma personas visibles, no ubicaciones. Al tocar se acerca el mapa o se despliegan los marcadores en abanico si no se separarían con más zoom. Los filtros recalculan colores y totales. La lista puede revelar personas dentro de agrupaciones. No se modifican coordenadas, categorías, copias JSON ni el esquema 2; el fondo original se conserva.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Termap · Comparación de fondos</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui;color:#203943;background:#f3f6f8}header{padding:16px 20px;background:#fff;border-bottom:1px solid #d9e2e8;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:21px;margin:0;color:#126754}header p{font-size:13px;color:#526b77;margin:3px 0 0}main{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#fff;border:1px solid #d9e2e8;border-radius:12px;overflow:hidden}h2{font-size:15px;margin:0;padding:12px 14px}h2 small{display:block;font-weight:400;color:#526b77;margin-top:3px;font-size:12px}.map{height:510px;position:relative}.point{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0006;color:white;font:750 11px/1 system-ui;text-shadow:0 1px 2px #000}.point.shared{width:24px;height:24px}.sample-icon{background:none;border:0}footer{padding:0 16px 16px;color:#526b77;font-size:13px}#previewState{margin-left:auto;font-size:12px;color:#526b77}.map-warning{position:absolute;z-index:1000;bottom:30px;left:12px;right:12px;padding:10px;background:#fff5d8;border-radius:8px;font-size:13px}@media(max-width:700px){main{grid-template-columns:1fr}.map{height:430px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div><h1>Termap</h1><p>Misma zona y mismos puntos de ejemplo</p></div><span id="previewState" role="status">Cargando propuesta…</span></header>
+<main>
+<section><h2>Fondo actual<small>OpenStreetMap · mantiene sus símbolos de lugares</small></h2><div class="map" id="currentMap" aria-label="Mapa con el fondo actual"></div></section>
+<section><h2>Propuesta limpia<small>OpenFreeMap · Positron, sin puntos de interés</small></h2><div class="map" id="cleanMap" aria-label="Mapa con el fondo limpio propuesto"></div></section>
+</main>
+<footer>Esta vista no cambia el fondo de Termap. Los puntos son ficticios. Puedes acercar y mover cada mapa.</footer>
+<script src="vendor/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const samplePoints=[
+ {lat:7.9103,lng:-72.4899,color:'#0288d1'},
+ {lat:7.9093,lng:-72.4912,color:'#9c27b0'},
+ {lat:7.909,lng:-72.4895,color:'conic-gradient(#0288d1 0 50%,#ea580c 50% 100%)',count:2},
+ {lat:7.9081,lng:-72.4875,color:'#15803d'},
+ {lat:7.9067,lng:-72.4907,color:'#ea580c'},
+ {lat:7.9057,lng:-72.4888,color:'conic-gradient(#0288d1 0 50%,#15803d 50% 100%)',count:2}
+];
+function sampleElement(point){const el=document.createElement('span');el.className='point'+(point.count?' shared':'');el.style.background=point.color;el.textContent=point.count||'';return el;}
+const current=L.map('currentMap',{zoomSnap:.25}).setView([7.908,-72.49],17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(current);
+for(const p of samplePoints){const el=sampleElement(p),size=p.count?24:18;L.marker([p.lat,p.lng],{icon:L.divIcon({className:'sample-icon',html:el.outerHTML,iconSize:[size,size],iconAnchor:[size/2,size/2]})}).addTo(current);}
+try{
+ const clean=new maplibregl.Map({container:'cleanMap',style:'https://tiles.openfreemap.org/styles/positron',center:[-72.49,7.908],zoom:16,attributionControl:true});
+ clean.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
+ clean.on('style.load',()=>{for(const layer of clean.getStyle().layers){if(layer['source-layer']==='poi'||/^poi(?:_|-)/i.test(layer.id))clean.setLayoutProperty(layer.id,'visibility','none');}});
+ for(const p of samplePoints)new maplibregl.Marker({element:sampleElement(p)}).setLngLat([p.lng,p.lat]).addTo(clean);
+ clean.once('idle',()=>document.getElementById('previewState').textContent='Propuesta cargada');
+ clean.on('error',()=>{document.getElementById('previewState').textContent='No se pudo cargar parte de la propuesta';});
+}catch(error){document.getElementById('previewState').textContent='La propuesta necesita WebGL en este navegador';const warning=document.createElement('p');warning.className='map-warning';warning.textContent='No se pudo iniciar el mapa vectorial. Prueba con un navegador que tenga WebGL activo.';document.getElementById('cleanMap').append(warning);}
+</script>
+</body></html>

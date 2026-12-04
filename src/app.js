@@ -28,6 +28,22 @@ L.DomEvent.disableClickPropagation(credits);
 let tileWarned=false;tiles.on('tileerror',()=>{if(!tileWarned){tileWarned=true;notify('No se pudo cargar parte del fondo. Los puntos y el editor siguen disponibles.');}});
 map.createPane('peoplePane');map.getPane('peoplePane').style.zIndex=610;
 map.pm.setLang('es');
+
+function areaClusterIcon(cluster){
+ cluster.options.pmIgnore=true;cluster.options.snapIgnore=true;
+ const children=cluster.getAllChildMarkers(),count=children.reduce((total,marker)=>total+(marker.options.personCount||0),0);
+ const label=count+' personas en '+children.length+' ubicaciones cercanas. Toca para acercar o desplegar.';
+ const size=count>999?46:40;
+ return L.divIcon({className:'area-cluster',html:'<span role="img" aria-label="'+escapeHTML(label)+'">'+count+'</span>',iconSize:[size,size],iconAnchor:[size/2,size/2]});
+}
+const pointClusters=L.markerClusterGroup({
+ clusterPane:'peoplePane',maxClusterRadius:zoom=>zoom<16?48:32,
+ showCoverageOnHover:false,zoomToBoundsOnClick:true,spiderfyOnMaxZoom:true,
+ spiderfyDistanceMultiplier:1.5,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+ spiderLegPolylineOptions:{weight:1.5,color:'#344d59',opacity:.65,pmIgnore:true,snapIgnore:true},
+ iconCreateFunction:areaClusterIcon
+}).addTo(map);
+
 function notify(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500);}
 function setSaveStatus(kind,message){
  const node=$('saveState');
@@ -92,17 +108,19 @@ function locationPopup(people){
  return `<section class="location-popup"><strong>${people.length===1?'Persona en esta ubicación':people.length+' personas en esta ubicación'}</strong>${people.map(p=>{const territories=state.polygons.filter(t=>containsPoint(p,t.rings)).map(t=>t.name).join(' · ')||'Sin territorio';return `<div class="location-person"><div class="location-person-info"><strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(groupLabels(p))}</small><small>${escapeHTML(territories)}</small></div><button data-manage-point="${escapeHTML(p.id)}" aria-label="Editar ${escapeHTML(p.name)}">Editar</button></div>`;}).join('')}<div class="actions location-actions"><button data-duplicate-point="${escapeHTML(people[0].id)}">Duplicar punto</button></div></section>`;
 }
 function rebuildPointMarkers(){
- map.closePopup();for(const marker of new Set(markers.values()))map.removeLayer(marker);markers.clear();
+ map.closePopup();pointClusters.clearLayers();markers.clear();
+ const visibleMarkers=[];
  for(const location of groupPeopleByLocation(state.points)){
-  const visible=location.people.filter(matchesFilters),shown=visible.length?visible:location.people;
-  const marker=L.marker([location.lat,location.lng],{icon:locationIcon(shown,true),pane:'peoplePane',pmIgnore:true,snapIgnore:true,draggable:false,keyboard:true,title:shown.map(p=>p.name+': '+groupLabels(p)).join('; '),bubblingMouseEvents:false});
+  const visible=location.people.filter(matchesFilters);if(!visible.length)continue;const shown=visible;
+  const marker=L.marker([location.lat,location.lng],{icon:locationIcon(shown,true),personCount:visible.length,pane:'peoplePane',pmIgnore:true,snapIgnore:true,draggable:false,keyboard:true,title:shown.map(p=>p.name+': '+groupLabels(p)).join('; '),bubblingMouseEvents:false});
   marker.bindTooltip(labelsVisible?locationSummary(shown):locationDetails(shown),{permanent:labelsVisible,direction:'right',offset:[12,0],className:'person-label',interactive:false});
   marker.on('mouseover',()=>marker.setTooltipContent(locationDetails(shown)));
   marker.on('mouseout',()=>{if(labelsVisible)marker.setTooltipContent(locationSummary(shown));});
   marker.bindPopup(()=>locationPopup(shown),{maxWidth:340});
   for(const p of location.people)markers.set(p.id,marker);
-  if(visible.length)marker.addTo(map);
+  visibleMarkers.push(marker);
  }
+ pointClusters.addLayers(visibleMarkers);
 }
 function buildMap(){for(const l of layers.values())map.removeLayer(l);layers.clear();for(const t of state.polygons)addTerritory(t);applyPointFilters();}
 function fitAll(){const coords=[...state.points.map(p=>[p.lat,p.lng]),...state.polygons.filter(t=>!t.hidden).flatMap(t=>t.rings.flat())];if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
@@ -127,7 +145,13 @@ function toggleVisibility(id){
 }
 $('cards').onclick=e=>{const visibility=e.target.closest('[data-visibility]');if(visibility){toggleVisibility(visibility.dataset.visibility);return;}const b=e.target.closest('[data-id]');if(b)select(b.dataset.id,true);};
 $('outside').onclick=()=>select('outside');
-$('people').onclick=e=>{const manage=e.target.closest('[data-manage-point]');if(manage){openPointEditor(manage.dataset.managePoint);return;}const b=e.target.closest('[data-person]');if(!b)return;const m=markers.get(b.dataset.person);map.setView(m.getLatLng(),Math.max(map.getZoom(),17));m.openPopup();if(innerWidth<900)$('map').scrollIntoView({behavior:'smooth',block:'center'});};
+function focusPerson(id){
+ const person=state.points.find(p=>p.id===id),marker=markers.get(id);if(!person||!marker)return;
+ map.setView([person.lat,person.lng],Math.max(map.getZoom(),17));
+ pointClusters.zoomToShowLayer(marker,()=>marker.openPopup());
+ if(innerWidth<900)$('map').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('people').onclick=e=>{const manage=e.target.closest('[data-manage-point]');if(manage){openPointEditor(manage.dataset.managePoint);return;}const b=e.target.closest('[data-person]');if(b)focusPerson(b.dataset.person);};
 $('edit').onclick=()=>{const t=territory();if(!t||drawing||placingPoint||t.hidden)return;if(editing){endEdit();return;}undoState=structuredClone(t.rings);$('undo').disabled=false;editing=true;document.body.classList.add('editing');$('edit').textContent='Listo: terminar edición';setHint('Arrastra las esquinas. Toca los puntos intermedios para añadir vértices. La lista se actualiza al moverlos.');layers.get(t.id).pm.enable({allowSelfIntersection:false,snappable:false,removeLayerBelowMinVertexCount:false});if(innerWidth<900)$('map').scrollIntoView({behavior:'smooth',block:'center'});};
 $('undo').onclick=()=>{const t=territory();if(!t||!undoState)return;endEdit();t.rings=structuredClone(undoState);layers.get(t.id).setLatLngs(t.rings);undoState=null;$('undo').disabled=true;repaint();changed();notify('Se restauraron los límites anteriores a esta edición.');};
 $('territoryName').onchange=()=>{const t=territory();if(!t)return;const name=$('territoryName').value.trim();if(!name){$('territoryName').value=t.name;notify('Escribe un nombre para el territorio.');return;}t.name=name;$('detailTitle').textContent=name;repaint();changed();};

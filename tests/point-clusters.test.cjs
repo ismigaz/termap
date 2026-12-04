@@ -1,0 +1,32 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const app=fs.readFileSync(path.join(__dirname,'../src/app.js'),'utf8');
+function fixture(){
+ const elements=new Map(['elders','servants','pioneers','publishers'].map(id=>[id,{checked:true}]));
+ const group={layers:[],clearLayers(){this.layers=[];},addLayers(layers){this.layers.push(...layers);},addTo(){return this;},zoomToShowLayer(marker,callback){this.revealed=marker;callback();}};
+ const map={closePopup(){},setView(coords,zoom){this.view={coords,zoom};},getZoom(){return 14;}};
+ const L={divIcon:options=>({options}),markerClusterGroup:options=>{group.options=options;return group;},marker:(coords,options)=>({coords,options,bindTooltip(){return this;},setTooltipContent(){},on(){return this;},bindPopup(){return this;},openPopup(){this.popupOpened=true;}})};
+ const points=[{id:'a',name:'A',lat:7.9,lng:-72.5,groups:['anciano','publicador']},{id:'b',name:'B',lat:7.9,lng:-72.5,groups:['publicador']},{id:'c',name:'C',lat:7.90001,lng:-72.5,groups:['precursor']}];
+ const original=JSON.stringify(points),ctx=vm.createContext({L,map,window:{matchMedia:()=>({matches:true})},innerWidth:1000,$:id=>elements.get(id),state:{schema:2,points,polygons:[]},markers:new Map(),labelsVisible:true,escapeHTML:s=>String(s)});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/geometry.js'),'utf8'),ctx);
+ vm.runInContext(app.slice(app.indexOf('function areaClusterIcon('),app.indexOf('function notify(')),ctx);
+ vm.runInContext(app.slice(app.indexOf('function markerBackground('),app.indexOf('function setHint(')),ctx);
+ vm.runInContext(app.slice(app.indexOf('function locationSummary('),app.indexOf('function buildMap(')),ctx);
+ vm.runInContext(app.slice(app.indexOf('function focusPerson('),app.indexOf("$('people').onclick")),ctx);
+ return {ctx,group,map,elements,points,original};
+}
+test('Agrupa por ubicación exacta y cuenta personas; las opciones permiten zoom y abanico',()=>{
+ const f=fixture();vm.runInContext('rebuildPointMarkers()',f.ctx);
+ assert.equal(f.group.layers.length,2);assert.deepEqual(f.group.layers.map(m=>m.options.personCount),[2,1]);
+ const cluster={options:{},getAllChildMarkers:()=>f.group.layers};const icon=f.group.options.iconCreateFunction(cluster);
+ assert.match(icon.options.html,/>3<\/span>/);assert.match(icon.options.html,/3 personas en 2 ubicaciones/);assert.equal(cluster.options.pmIgnore,true);
+ assert.equal(f.group.options.spiderfyOnMaxZoom,true);assert.equal(f.group.options.zoomToBoundsOnClick,true);assert.equal(f.group.options.showCoverageOnHover,false);
+ assert.equal(JSON.stringify(f.points),f.original);
+});
+test('Los filtros recalculan total y colores sin duplicar capas ni alterar coordenadas',()=>{
+ const f=fixture();vm.runInContext('rebuildPointMarkers()',f.ctx);f.elements.get('publishers').checked=false;vm.runInContext('rebuildPointMarkers()',f.ctx);
+ assert.equal(f.group.layers.length,2);assert.deepEqual(f.group.layers.map(m=>m.options.personCount),[1,1]);assert(!f.group.layers[0].options.icon.options.html.includes('#15803d'));
+ for(const e of f.elements.values())e.checked=false;vm.runInContext('rebuildPointMarkers()',f.ctx);assert.equal(f.group.layers.length,0);assert.equal(f.ctx.markers.size,0);assert.equal(JSON.stringify(f.points),f.original);
+});
+test('La lista revela el marcador mediante la agrupación y abre su ficha',()=>{
+ const f=fixture();vm.runInContext("rebuildPointMarkers();focusPerson('b')",f.ctx);assert.equal(f.group.revealed,f.ctx.markers.get('b'));assert.equal(f.group.revealed.popupOpened,true);assert.equal(f.map.view.zoom,17);assert.deepEqual(Array.from(f.map.view.coords),[7.9,-72.5]);
+});
