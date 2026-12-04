@@ -77,7 +77,7 @@ function pointVisibleInTerritories(point,polygons){
 }
 function setTerritoryVisibility(territory,part){
  if(part==='all'){
-  const hide=!territory.hidden&&!territory.pointsHidden;
+  const hide=!(territory.hidden&&territory.pointsHidden);
   territory.hidden=hide;territory.pointsHidden=hide;
  }else if(part==='polygon')territory.hidden=!territory.hidden;
  else if(part==='points')territory.pointsHidden=!territory.pointsHidden;

@@ -87,7 +87,7 @@ function territoryVisibilityIcon(part,hidden){
 function territoryVisibilityControls(t){
  const bothVisible=!t.hidden&&!t.pointsHidden,bothHidden=!!t.hidden&&!!t.pointsHidden;
  return '<div class="territory-visibility" role="group" aria-label="Visibilidad de '+escapeHTML(t.name)+'">'+[
-  {part:'all',label:'Todo',hidden:!bothVisible,pressed:bothVisible?'true':bothHidden?'false':'mixed',action:bothVisible?'Ocultar territorio y personas':'Mostrar territorio y personas'},
+  {part:'all',label:'Todo',hidden:!bothVisible,pressed:bothVisible?'true':bothHidden?'false':'mixed',action:bothHidden?'Mostrar territorio y personas':'Ocultar territorio y personas'},
   {part:'polygon',label:'Territorio',hidden:!!t.hidden,pressed:String(!t.hidden),action:t.hidden?'Mostrar territorio':'Ocultar territorio'},
   {part:'points',label:'Personas',hidden:!!t.pointsHidden,pressed:String(!t.pointsHidden),action:t.pointsHidden?'Mostrar puntos de personas':'Ocultar puntos de personas'}
  ].map(control=>'<button class="visibility-toggle" data-visibility="'+escapeHTML(t.id)+'" data-visibility-part="'+control.part+'" aria-label="'+control.action+' de '+escapeHTML(t.name)+'" title="'+control.action+'" aria-pressed="'+control.pressed+'">'+territoryVisibilityIcon(control.part,control.hidden)+'<span>'+control.label+'</span></button>').join('')+'</div>';
@@ -382,7 +382,7 @@ renderMarkerExamples();
 
 function renderTerritoryVisibilityExamples(){
  const examples=[
-  ['all','Todo: muestra u oculta el territorio y sus puntos. Ámbar indica que solo uno de los dos está visible.'],
+  ['all','Todo: oculta el territorio y sus puntos; si ambos están ocultos, los muestra. Ámbar indica visibilidad parcial: al tocar, oculta ambos.'],
   ['polygon','Territorio: el ojo muestra u oculta únicamente el polígono y su nombre.'],
   ['points','Personas: el pin muestra u oculta los puntos dentro del territorio.']
  ];
