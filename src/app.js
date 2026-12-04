@@ -33,7 +33,7 @@ function areaClusterIcon(cluster){
  cluster.options.pmIgnore=true;cluster.options.snapIgnore=true;
  const children=cluster.getAllChildMarkers(),count=children.reduce((total,marker)=>total+(marker.options.personCount||0),0);
  const label=count+' personas en '+children.length+' ubicaciones cercanas. Toca para acercar o desplegar.';
- const size=count>999?46:40;
+ const size=count<10?26:count<100?30:Math.max(36,String(count).length*8+12);
  return L.divIcon({className:'area-cluster',html:'<span role="img" aria-label="'+escapeHTML(label)+'">'+count+'</span>',iconSize:[size,size],iconAnchor:[size/2,size/2]});
 }
 const pointClusters=L.markerClusterGroup({
