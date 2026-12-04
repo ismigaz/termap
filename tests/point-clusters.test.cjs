@@ -48,3 +48,18 @@ test('Un polígono dentro de otro conserva conjuntos distintos de pertenencia',(
  f.ctx.state.points[2].lat=7.91;vm.runInContext('rebuildPointMarkers()',f.ctx);
  assert.equal(f.groups.length,2);assert.deepEqual(f.groups.map(g=>g.layers[0].options.personCount),[2,1]);
 });
+
+test('Ocultar personas elimina sus marcadores y agrupaciones, y mostrarlas restaura filtros y colores',()=>{
+ const f=fixture();f.ctx.state.polygons=[box('norte',7.8,-72.6,8,-72.4)];
+ vm.runInContext('rebuildPointMarkers()',f.ctx);assert.equal(f.groups.length,1);assert.equal(f.ctx.markers.size,3);
+ f.ctx.state.polygons[0].hidden=true;vm.runInContext('rebuildPointMarkers()',f.ctx);assert.equal(f.ctx.markers.size,3);
+ f.ctx.state.polygons[0].pointsHidden=true;vm.runInContext('rebuildPointMarkers()',f.ctx);assert.equal(f.groups.length,0);assert.equal(f.ctx.markers.size,0);
+ f.ctx.state.polygons[0].pointsHidden=false;f.elements.get('publishers').checked=false;vm.runInContext('rebuildPointMarkers()',f.ctx);
+ assert.equal(f.groups.length,1);assert.equal(f.group.layers.length,2);assert.deepEqual(f.group.layers.map(m=>m.options.personCount),[1,1]);
+ assert.equal(JSON.stringify(f.points),f.original);
+});
+test('Ocultar un territorio no elimina los puntos externos ni duplica los compartidos',()=>{
+ const f=fixture();f.ctx.state.polygons=[{...box('norte',7.8,-72.6,8,-72.4),pointsHidden:true}];
+ f.ctx.state.points.push({...f.points[0],id:'externo',lat:8.1});
+ vm.runInContext('rebuildPointMarkers()',f.ctx);assert.equal(f.groups.length,1);assert.equal(f.group.layers.length,1);assert.equal(f.group.layers[0].options.personCount,1);assert(f.ctx.markers.has('externo'));
+});

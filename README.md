@@ -82,3 +82,9 @@ Las agrupaciones se separan por el conjunto exacto de territorios que contiene c
 Importar ofrece Reemplazar e Incluir para personas, territorios o ambos. Lo no seleccionado siempre se conserva. Incluir omite el mismo registro con igual ID y contenido; un ID con contenido distinto se añade con un ID nuevo, sin sobrescribir lo existente. Se mantienen los límites de 20.000 personas y 1.000 territorios. El esquema sigue siendo 2 y no requiere migración.
 
 Todas las personas, encima de los territorios, permite regresar al listado general conservando la búsqueda y los filtros de grupos.
+
+## Visibilidad por territorio (v2.15)
+
+Tres controles laterales: Todo, Territorio y Personas. Todo oculta ambos si los dos están visibles; en un estado parcial o completamente oculto muestra ambos. Territorio conserva `hidden`; Personas usa el booleano opcional `pointsHidden`. Las copias anteriores no requieren migración: la ausencia de `pointsHidden` significa puntos visibles. Ambos estados se guardan localmente y en las copias JSON.
+
+La ocultación de personas afecta exclusivamente a los marcadores, etiquetas y agrupaciones del mapa. La lista y los conteos completos siguen disponibles; pulsar una persona oculta explica cómo mostrarla. En intersecciones o bordes compartidos, cualquier territorio con `pointsHidden` oculta la ubicación, sin duplicar personas. Sin territorio muestra la lista de personas fuera de todos los polígonos, independientemente de la visibilidad de estos. Exportar KML mantiene sus opciones explícitas y no elimina personas por estar ocultas en el mapa.

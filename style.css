@@ -110,3 +110,12 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 .import-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .import-mode-options label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem;cursor:pointer}
 .import-mode-options label:has(input:checked){background:#e3efe9;border-color:var(--accent);color:#174e3f}
+
+/* Tres controles táctiles en el espacio lateral de cada territorio. */
+.territory-visibility{width:68px;flex-shrink:0;display:flex;flex-direction:column;gap:3px}
+.territory-visibility .visibility-toggle{width:100%;flex:1;min-height:44px;gap:1px;padding:4px 2px;font-size:.75rem;line-height:1.2;border-radius:8px;color:#126754}
+.territory-visibility .visibility-toggle svg{width:20px;height:20px}
+.territory-visibility .visibility-toggle[aria-pressed=false]{color:#9e343c;background:#f7edef}
+.territory-visibility .visibility-toggle[aria-pressed=mixed]{color:#806120;background:#fff7e6}
+
+.visibility-example svg{width:22px;height:22px;fill:none;stroke:#126754;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.visibility-example svg+svg{stroke:#9e343c}

@@ -76,12 +76,28 @@ function focusTerritory(layer){map.invalidateSize();const bounds=layer.getBounds
 function territory(){return state.polygons.find(t=>t.id===selected);}
 function selectedPeople(){const t=territory();return t?members(t):selected==='outside'?state.points.filter(p=>!state.polygons.some(t=>containsPoint(p,t.rings))):state.points;}
 function measurementsHTML(t){const m=polygonMeasurements(t.rings);return `<span>Área: <strong>${m.areaKm2.toLocaleString('es-CO',{minimumFractionDigits:3,maximumFractionDigits:3})} km²</strong></span><span>Perímetro: <strong>${m.perimeterM.toLocaleString('es-CO',{maximumFractionDigits:0})} m</strong></span>`;}
+function territoryVisibilityIcon(part,hidden){
+ const paths=part==='points'
+  ?'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'
+  :part==='polygon'
+   ?'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+   :'<path d="m12 3 10 5-10 5L2 8l10-5Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>';
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+paths+(hidden?'<path d="m3 3 18 18"/>':'')+'</svg>';
+}
+function territoryVisibilityControls(t){
+ const bothVisible=!t.hidden&&!t.pointsHidden,bothHidden=!!t.hidden&&!!t.pointsHidden;
+ return '<div class="territory-visibility" role="group" aria-label="Visibilidad de '+escapeHTML(t.name)+'">'+[
+  {part:'all',label:'Todo',hidden:!bothVisible,pressed:bothVisible?'true':bothHidden?'false':'mixed',action:bothVisible?'Ocultar territorio y personas':'Mostrar territorio y personas'},
+  {part:'polygon',label:'Territorio',hidden:!!t.hidden,pressed:String(!t.hidden),action:t.hidden?'Mostrar territorio':'Ocultar territorio'},
+  {part:'points',label:'Personas',hidden:!!t.pointsHidden,pressed:String(!t.pointsHidden),action:t.pointsHidden?'Mostrar puntos de personas':'Ocultar puntos de personas'}
+ ].map(control=>'<button class="visibility-toggle" data-visibility="'+escapeHTML(t.id)+'" data-visibility-part="'+control.part+'" aria-label="'+control.action+' de '+escapeHTML(t.name)+'" title="'+control.action+'" aria-pressed="'+control.pressed+'">'+territoryVisibilityIcon(control.part,control.hidden)+'<span>'+control.label+'</span></button>').join('')+'</div>';
+}
 function renderCards(){
   $('total').textContent=state.points.length+' personas';
   $('allPeople').textContent='Todas las personas · '+state.points.length;
   $('allPeople').setAttribute('aria-pressed',String(selected==='all'));
   $('outside').setAttribute('aria-pressed',String(selected==='outside'));
-  $('cards').innerHTML=state.polygons.length?state.polygons.map(t=>{const ps=members(t);return `<div class="territory-row ${t.hidden?'is-hidden':''}"><button class="card ${selected===t.id?'active':''}" style="--territory:${t.color}" data-id="${escapeHTML(t.id)}" aria-pressed="${selected===t.id}"><div class="cardhead"><strong>${escapeHTML(t.name)}</strong><b>${ps.length}</b></div><div class="counts">${countHTML(ps)}</div><div class="measurements">${measurementsHTML(t)}</div></button><button class="visibility-toggle" data-visibility="${escapeHTML(t.id)}" aria-label="${t.hidden?'Mostrar':'Ocultar'} ${escapeHTML(t.name)}" title="${t.hidden?'Mostrar':'Ocultar'} en el mapa" aria-pressed="${!t.hidden}">${t.hidden?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A11 11 0 0112 5c5.5 0 9 7 9 7a17 17 0 01-2.7 3.4M6.2 6.2A18 18 0 003 12s3.5 7 9 7a10 10 0 005.2-1.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}<span>${t.hidden?'Mostrar':'Ocultar'}</span></button></div>`;}).join(''):'<p class="empty">No hay territorios. Importa tu copia para comenzar o dibuja un territorio nuevo.</p>';
+  $('cards').innerHTML=state.polygons.length?state.polygons.map(t=>{const ps=members(t);return `<div class="territory-row ${t.hidden?'is-hidden':''}"><button class="card ${selected===t.id?'active':''}" style="--territory:${t.color}" data-id="${escapeHTML(t.id)}" aria-pressed="${selected===t.id}"><div class="cardhead"><strong>${escapeHTML(t.name)}</strong><b>${ps.length}</b></div><div class="counts">${countHTML(ps)}</div><div class="measurements">${measurementsHTML(t)}</div></button>${territoryVisibilityControls(t)}</div>`;}).join(''):'<p class="empty">No hay territorios. Importa tu copia para comenzar o dibuja un territorio nuevo.</p>';
   const unassigned=state.points.filter(p=>!state.polygons.some(t=>containsPoint(p,t.rings))).length;
   $('outside').textContent=`Sin territorio: ${unassigned} · ver personas`;
   const overlaps=state.points.filter(p=>state.polygons.filter(t=>containsPoint(p,t.rings)).length>1).length;
@@ -115,6 +131,7 @@ function rebuildPointMarkers(){
  map.closePopup();for(const group of pointClusters.values()){group.clearLayers();map.removeLayer(group);}pointClusters.clear();markers.clear();
  const buckets=new Map();
  for(const location of groupPeopleByLocation(state.points)){
+  if(!pointVisibleInTerritories(location,state.polygons))continue;
   const visible=location.people.filter(matchesFilters);if(!visible.length)continue;const shown=visible;
   const clusterKey=pointTerritoryKey(location,state.polygons);
   const marker=L.marker([location.lat,location.lng],{icon:locationIcon(shown,true),personCount:visible.length,clusterKey,pane:'peoplePane',pmIgnore:true,snapIgnore:true,draggable:false,keyboard:true,title:shown.map(p=>p.name+': '+groupLabels(p)).join('; '),bubblingMouseEvents:false});
@@ -128,7 +145,7 @@ function rebuildPointMarkers(){
  for(const [key,locationMarkers]of buckets){const group=createPointClusterGroup();pointClusters.set(key,group);group.addLayers(locationMarkers);}
 }
 function buildMap(){for(const l of layers.values())map.removeLayer(l);layers.clear();for(const t of state.polygons)addTerritory(t);applyPointFilters();}
-function fitAll(){const coords=[...state.points.map(p=>[p.lat,p.lng]),...state.polygons.filter(t=>!t.hidden).flatMap(t=>t.rings.flat())];if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
+function fitAll(){const coords=[...state.points.filter(p=>pointVisibleInTerritories(p,state.polygons)).map(p=>[p.lat,p.lng]),...state.polygons.filter(t=>!t.hidden).flatMap(t=>t.rings.flat())];if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
 function applyPointFilters(){rebuildPointMarkers();renderPeople();}
 function stopDraw(){map.pm.disableDraw();drawing=false;$('draw').setAttribute('aria-pressed','false');setHint('');document.body.classList.remove('editing');}
 $('draw').onclick=()=>{
@@ -139,20 +156,22 @@ $('draw').onclick=()=>{
  map.pm.enableDraw('Polygon',{snappable:false,allowSelfIntersection:false,pathOptions:{color:'#126754',fillOpacity:.15}});
 };
 map.on('pm:create',e=>{const rings=e.layer.getLatLngs().map(r=>r.map(c=>[c.lat,c.lng]));map.removeLayer(e.layer);stopDraw();const t={id:crypto.randomUUID?crypto.randomUUID():'t'+Date.now(),name:'Territorio nuevo '+(state.polygons.length+1),color:'#126754',rings};state.polygons.push(t);addTerritory(t);rebuildPointMarkers();select(t.id);changed();notify('Territorio creado. Puedes cambiar su nombre y editar los límites.');});
-function toggleVisibility(id){
+function toggleVisibility(id,part){
  if(placingPoint){notify('Termina de añadir el punto o vuelve a tocar «Añadir punto».');return;}
  if(drawing){notify('Termina o cancela el dibujo antes de cambiar la visibilidad.');return;}
  const t=state.polygons.find(t=>t.id===id);if(!t)return;
  if(t.id===selected)endEdit();
- t.hidden=!t.hidden;const layer=layers.get(t.id);
- if(t.hidden)map.removeLayer(layer);else layer.addTo(map);
- repaint();changed();
+ setTerritoryVisibility(t,part);const layer=layers.get(t.id);
+ if(t.hidden)map.removeLayer(layer);else if(!map.hasLayer(layer))layer.addTo(map);
+ rebuildPointMarkers();repaint();changed();
 }
-$('cards').onclick=e=>{const visibility=e.target.closest('[data-visibility]');if(visibility){toggleVisibility(visibility.dataset.visibility);return;}const b=e.target.closest('[data-id]');if(b)select(b.dataset.id,true);};
+$('cards').onclick=e=>{const visibility=e.target.closest('[data-visibility]');if(visibility){toggleVisibility(visibility.dataset.visibility,visibility.dataset.visibilityPart);return;}const b=e.target.closest('[data-id]');if(b)select(b.dataset.id,true);};
 $('outside').onclick=()=>select('outside');
 $('allPeople').onclick=()=>select('all');
 function focusPerson(id){
- const person=state.points.find(p=>p.id===id),marker=markers.get(id);if(!person||!marker)return;
+ const person=state.points.find(p=>p.id===id),marker=markers.get(id);if(!person)return;
+ if(!pointVisibleInTerritories(person,state.polygons)){notify('Este punto está oculto. Activa «Personas» en los territorios que lo contienen para verlo en el mapa.');return;}
+ if(!marker)return;
  map.setView([person.lat,person.lng],Math.max(map.getZoom(),17));
  const group=pointClusters.get(marker.options.clusterKey);if(group)group.zoomToShowLayer(marker,()=>marker.openPopup());
  if(innerWidth<900)$('map').scrollIntoView({behavior:'smooth',block:'center'});
@@ -360,3 +379,13 @@ function renderMarkerExamples(){
  }).join('');
 }
 renderMarkerExamples();
+
+function renderTerritoryVisibilityExamples(){
+ const examples=[
+  ['all','Todo: muestra u oculta el territorio y sus puntos. Ámbar indica que solo uno de los dos está visible.'],
+  ['polygon','Territorio: el ojo muestra u oculta únicamente el polígono y su nombre.'],
+  ['points','Personas: el pin muestra u oculta los puntos dentro del territorio.']
+ ];
+ $('territoryVisibilityExamples').innerHTML=examples.map(([part,text])=>'<div class="symbol-row"><span class="symbol-sample visibility-example" aria-hidden="true">'+territoryVisibilityIcon(part,false)+territoryVisibilityIcon(part,true)+'</span><p>'+text+' Verde indica visible; rojo, oculto.</p></div>').join('');
+}
+renderTerritoryVisibilityExamples();

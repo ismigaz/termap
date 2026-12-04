@@ -34,7 +34,7 @@ function validateState(data){
   }
   ids.clear();
   for(const t of data.polygons){
-    if(t.hidden!==undefined&&typeof t.hidden!=='boolean')throw Error('La visibilidad del territorio no es válida.');
+    if((t.hidden!==undefined&&typeof t.hidden!=='boolean')||(t.pointsHidden!==undefined&&typeof t.pointsHidden!=='boolean'))throw Error('La visibilidad del territorio no es válida.');
     if(!text(t.id,100)||ids.has(t.id)||!text(t.name,80)||!/^#[0-9a-f]{6}$/i.test(t.color)||!Array.isArray(t.rings)||!t.rings.length)throw Error('La copia contiene territorios inválidos.');
     for(const r of t.rings){if(!Array.isArray(r)||r.length<3||r.length>10000||r.some(c=>!Array.isArray(c)||c.length!==2||!coord(c[0],c[1]))||new Set(r.map(c=>c.join(','))).size<3)throw Error('La copia contiene límites inválidos.');}
     ids.add(t.id);
@@ -72,6 +72,17 @@ function groupPeopleByLocation(points){
 }
 function locationGroups(people){return GROUPS.filter(group=>people.some(person=>personGroups(person).includes(group.id))).map(group=>group.id);}
 
+function pointVisibleInTerritories(point,polygons){
+ return !polygons.some(t=>t.pointsHidden&&containsPoint(point,t.rings));
+}
+function setTerritoryVisibility(territory,part){
+ if(part==='all'){
+  const hide=!territory.hidden&&!territory.pointsHidden;
+  territory.hidden=hide;territory.pointsHidden=hide;
+ }else if(part==='polygon')territory.hidden=!territory.hidden;
+ else if(part==='points')territory.pointsHidden=!territory.pointsHidden;
+ else throw Error('Control de visibilidad no válido.');
+}
 // Una ubicación puede pertenecer a varios territorios, incluso en sus bordes.
 function pointTerritoryKey(point,polygons){
  return JSON.stringify(polygons.filter(t=>containsPoint(point,t.rings)).map(t=>t.id).sort());
@@ -80,7 +91,7 @@ function includeImportedRecords(current,incoming,type){
  const output=current.slice(),byId=new Map(current.map(item=>[item.id,item]));
  const fingerprint=item=>type==='points'
   ?JSON.stringify([item.name,item.lat,item.lng,[...personGroups(item)].sort()])
-  :JSON.stringify([item.name,item.color.toLowerCase(),item.rings,!!item.hidden]);
+  :JSON.stringify([item.name,item.color.toLowerCase(),item.rings,!!item.hidden,!!item.pointsHidden]);
  for(const item of incoming){
   const existing=byId.get(item.id);
   if(existing&&fingerprint(existing)===fingerprint(item))continue;
