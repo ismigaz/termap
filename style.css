@@ -14,7 +14,7 @@
 .location-tooltip>div+div{border-top:1px solid #d9e2e8;margin-top:6px;padding-top:6px}
 .location-tooltip small,.location-popup small{display:block;font-size:12px;font-weight:400;color:#526b77;margin-top:3px}
 .location-popup{max-height:50dvh;overflow:auto;min-width:220px}
-.location-person{border-top:1px solid #d9e2e8;padding-top:10px;margin-top:10px}
+.location-person{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.location-person-info{min-width:0;overflow-wrap:anywhere}.location-person>button{padding:7px 10px}
 .location-popup button{font-size:.8rem;min-height:44px}
 
 .selection-header{margin:12px 0}.selection-header button{width:100%}
@@ -92,4 +92,6 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 /* La vista previa permite que los clics lleguen al mapa. */
 #map .placing-preview{pointer-events:none}
 
-.group-shortcut{margin-left:auto;min-width:22px;padding:1px 5px;border:1px solid #d9e2e8;border-radius:4px;background:#f3f6f8;color:#526b77;font:12px/18px system-ui;text-align:center}.location-actions{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.group-shortcut{margin-left:auto;min-width:22px;padding:1px 5px;border:1px solid #d9e2e8;border-radius:4px;background:#f3f6f8;color:#526b77;font:12px/18px system-ui;text-align:center}.location-actions{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+
+@media(min-width:900px) and (pointer:fine){.location-popup button{min-height:36px;padding:7px 10px}}
