@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const app=fs.readFileSync(path.join(__dirname,'../src/app.js'),'utf8');
 function fixture(){
  const elements=new Map(['elders','servants','pioneers','publishers'].map(id=>[id,{checked:true}]));
- const groups=[];const makeGroup=()=>({layers:[],clearLayers(){this.layers=[];},addLayers(layers){this.layers.push(...layers);},addTo(){return this;},zoomToShowLayer(marker,callback){this.revealed=marker;callback();}});
- const map={removeLayer(group){groups.splice(groups.indexOf(group),1);},closePopup(){},setView(coords,zoom){this.view={coords,zoom};},getZoom(){return 14;}};
+ const groups=[];const makeGroup=()=>({layers:[],clearLayers(){this.layers=[];},addLayers(layers){this.layers.push(...layers);},addTo(){return this;},on(){return this;},zoomToShowLayer(marker,callback){this.revealed=marker;callback();}});
+ const map={getContainer(){return {classList:{remove(){}}};},removeLayer(group){groups.splice(groups.indexOf(group),1);},closePopup(){},setView(coords,zoom){this.view={coords,zoom};},getZoom(){return 14;}};
  const L={divIcon:options=>({options}),markerClusterGroup:options=>{const group=makeGroup();group.options=options;groups.push(group);return group;},marker:(coords,options)=>({coords,options,bindTooltip(){return this;},setTooltipContent(){},on(){return this;},bindPopup(){return this;},openPopup(){this.popupOpened=true;}})};
  const points=[{id:'a',name:'A',lat:7.9,lng:-72.5,groups:['anciano','publicador']},{id:'b',name:'B',lat:7.9,lng:-72.5,groups:['publicador']},{id:'c',name:'C',lat:7.90001,lng:-72.5,groups:['precursor']}];
  const original=JSON.stringify(points),ctx=vm.createContext({L,map,window:{matchMedia:()=>({matches:true})},innerWidth:1000,$:id=>elements.get(id),state:{schema:2,points,polygons:[]},markers:new Map(),labelsVisible:true,escapeHTML:s=>String(s)});

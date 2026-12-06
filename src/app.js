@@ -40,13 +40,31 @@ function areaClusterIcon(cluster){
  return L.divIcon({className:'area-cluster',html:'<span role="img" aria-label="'+escapeHTML(label)+'">'+count+'</span>',iconSize:[size,size],iconAnchor:[size/2,size/2]});
 }
 const pointClusters=new Map();
-function createPointClusterGroup(){return L.markerClusterGroup({
+let activeFanGroup=null;
+function closePointFan(){
+ if(activeFanGroup){const group=activeFanGroup;activeFanGroup=null;group.unspiderfy();}
+ map.getContainer().classList.remove('fan-open');
+}
+function fanShapePositions(group,count,center){
+ if(activeFanGroup&&activeFanGroup!==group)closePointFan();
+ activeFanGroup=group;map.getContainer().classList.add('fan-open');
+ const container=map.getContainer(),rect=container.getBoundingClientRect();
+ const origin=map.layerPointToContainerPoint(center),size=map.getSize();
+ const obstacles=[...container.querySelectorAll('.leaflet-marker-icon')].map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>({left:r.left-rect.left,top:r.top-rect.top,right:r.right-rect.left,bottom:r.bottom-rect.top})).filter(r=>!(origin.x>=r.left&&origin.x<=r.right&&origin.y>=r.top&&origin.y<=r.bottom));
+ return planSpiderFanPositions(count,origin,size,obstacles).map(p=>map.containerPointToLayerPoint(L.point(p.x,p.y)));
+}
+function createPointClusterGroup(){
+ const group=L.markerClusterGroup({
  clusterPane:'peoplePane',maxClusterRadius:zoom=>zoom<16?48:32,
  showCoverageOnHover:false,zoomToBoundsOnClick:true,spiderfyOnMaxZoom:true,
  spiderfyDistanceMultiplier:1.5,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+ spiderfyShapePositions:(count,center)=>fanShapePositions(group,count,center),
  spiderLegPolylineOptions:{weight:1.5,color:'#344d59',opacity:.65,pmIgnore:true,snapIgnore:true},
  iconCreateFunction:areaClusterIcon
-}).addTo(map);}
+ }).addTo(map);
+ group.on('unspiderfied',()=>{if(activeFanGroup===group){activeFanGroup=null;map.getContainer().classList.remove('fan-open');}});
+ return group;
+}
 
 function notify(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500);}
 function setSaveStatus(kind,message){
@@ -134,7 +152,7 @@ function locationPopup(people){
  return `<section class="location-popup"><strong>${people.length===1?'Persona en esta ubicación':people.length+' personas en esta ubicación'}</strong>${people.map(p=>{const territories=state.polygons.filter(t=>containsPoint(p,t.rings)).map(t=>t.name).join(' · ')||'Sin territorio';return `<div class="location-person"><div class="location-person-info"><strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(groupLabels(p))}</small><small>${escapeHTML(territories)}</small></div><button data-manage-point="${escapeHTML(p.id)}" aria-label="Editar ${escapeHTML(p.name)}">Editar</button></div>`;}).join('')}<div class="actions location-actions"><button data-duplicate-point="${escapeHTML(people[0].id)}">Duplicar punto</button></div></section>`;
 }
 function rebuildPointMarkers(){
- map.closePopup();for(const group of pointClusters.values()){group.clearLayers();map.removeLayer(group);}pointClusters.clear();markers.clear();
+ closePointFan();map.closePopup();for(const group of pointClusters.values()){group.clearLayers();map.removeLayer(group);}pointClusters.clear();markers.clear();
  const buckets=new Map();
  for(const location of groupPeopleByLocation(state.points)){
   if(!pointVisibleInTerritories(location,state.polygons))continue;

@@ -127,3 +127,5 @@ header .eyebrow{font-size:.65rem;letter-spacing:.08em;text-align:right}
 #namesDialog>label{display:block;font-size:.85rem;font-weight:650;margin:12px 0 7px}
 #namesText{display:block;width:100%;min-height:210px;max-height:45dvh;resize:vertical;padding:12px;border:1px solid #bacbd4;border-radius:9px;background:#f8fafb;color:#182c36;font:inherit;font-size:.9rem;line-height:1.5}
 #namesText:focus-visible{outline:3px solid #087eaa;outline-offset:2px}
+
+#map.fan-open .leaflet-tooltip.person-label,#map.fan-open .leaflet-tooltip.territory-label{display:none!important}

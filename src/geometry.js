@@ -143,3 +143,38 @@ function makeNamesText(people,polygons,groups){
  }
  return lines.join('\n');
 }
+
+// Posiciones visuales en píxeles; nunca modifica coordenadas geográficas.
+function planSpiderFanPositions(count,center,size,obstacles=[]){
+ if(count<=0)return [];
+ const gap=48,pad=22,candidates=[];
+ const left=Math.min(pad,size.x/2),right=Math.max(left,size.x-pad);
+ const top=Math.min(pad,size.y/2),bottom=Math.max(top,size.y-pad);
+ const penalty=p=>obstacles.reduce((sum,box)=>sum+(p.x+16>box.left-8&&p.x-16<box.right+8&&p.y+16>box.top-8&&p.y-16<box.bottom+8?1:0),0);
+ const maxRadius=Math.hypot(size.x,size.y)+gap;
+ for(let radius=60;radius<=maxRadius;radius+=gap){
+  const slots=Math.max(8,Math.floor(2*Math.PI*radius/gap));
+  for(let i=0;i<slots;i++){
+   const angle=2*Math.PI*i/slots-Math.PI/2;
+   const point={x:center.x+Math.cos(angle)*radius,y:center.y+Math.sin(angle)*radius};
+   if(point.x<left||point.x>right||point.y<top||point.y>bottom)continue;
+   candidates.push({...point,score:penalty(point)*100000+radius});
+  }
+ }
+ // También cubre los bordes cuando el origen del abanico queda fuera de vista.
+ for(let y=top;y<=bottom;y+=gap)for(let x=left;x<=right;x+=gap){
+  const point={x,y};if(Math.hypot(x-center.x,y-center.y)<56)continue;candidates.push({...point,score:penalty(point)*100000+Math.hypot(x-center.x,y-center.y)+1});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ const result=[];
+ for(const candidate of candidates){
+  if(result.every(p=>Math.hypot(p.x-candidate.x,p.y-candidate.y)>=gap-1))result.push({x:candidate.x,y:candidate.y});
+  if(result.length===count)return result;
+ }
+ // En una vista saturada, mantiene todos los puntos accesibles sin perderlos.
+ while(result.length<count){
+  const i=result.length,angle=i*2.399963229728653,radius=60+gap*Math.sqrt(i);
+  result.push({x:center.x+Math.cos(angle)*radius,y:center.y+Math.sin(angle)*radius});
+ }
+ return result;
+}
