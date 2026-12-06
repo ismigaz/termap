@@ -178,3 +178,43 @@ function planSpiderFanPositions(count,center,size,obstacles=[]){
  }
  return result;
 }
+
+function mainConcentration(people,radiusM=5000){
+ if(!people.length)return [];
+ const earthRadius=6371008.8,rad=Math.PI/180,cell=2*earthRadius*Math.sin(radiusM/(2*earthRadius));
+ const locations=groupPeopleByLocation(people).map(location=>{
+  const lat=location.lat*rad,lng=location.lng*rad;
+  const x=earthRadius*Math.cos(lat)*Math.cos(lng),y=earthRadius*Math.cos(lat)*Math.sin(lng),z=earthRadius*Math.sin(lat);
+  return {...location,x,y,z,bx:Math.floor(x/cell),by:Math.floor(y/cell),bz:Math.floor(z/cell)};
+ });
+ const key=(x,y,z)=>x+','+y+','+z,buckets=new Map(),visited=new Set();
+ locations.forEach((p,i)=>{const k=key(p.bx,p.by,p.bz);if(!buckets.has(k))buckets.set(k,new Set());buckets.get(k).add(i);});
+ let largest=[],largestCount=0;
+ for(let seed=0;seed<locations.length;seed++){
+  if(visited.has(seed))continue;
+  const queue=[seed];let count=0;visited.add(seed);
+  const first=locations[seed];buckets.get(key(first.bx,first.by,first.bz)).delete(seed);
+  for(let cursor=0;cursor<queue.length;cursor++){
+   const point=locations[queue[cursor]];count+=point.people.length;
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+    const bucket=buckets.get(key(point.bx+dx,point.by+dy,point.bz+dz));if(!bucket)continue;
+    for(const index of bucket){
+     const candidate=locations[index];
+     if(Math.hypot(point.x-candidate.x,point.y-candidate.y,point.z-candidate.z)<=cell){visited.add(index);bucket.delete(index);queue.push(index);}
+    }
+   }
+  }
+  if(count>largestCount){largestCount=count;largest=queue;}
+ }
+ return largest.flatMap(index=>locations[index].people);
+}
+function initialMapCoordinates(data){
+ const visiblePeople=data.points.filter(p=>pointVisibleInTerritories(p,data.polygons));
+ const main=mainConcentration(visiblePeople),visibleTerritories=data.polygons.filter(t=>!t.hidden);
+ if(main.length>=2){
+  const localTerritories=visibleTerritories.filter(t=>main.some(p=>containsPoint(p,t.rings)));
+  return [...main.map(p=>[p.lat,p.lng]),...localTerritories.flatMap(t=>t.rings.flat())];
+ }
+ if(visibleTerritories.length)return visibleTerritories.flatMap(t=>t.rings.flat());
+ return visiblePeople.map(p=>[p.lat,p.lng]);
+}

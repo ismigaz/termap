@@ -110,3 +110,9 @@ Es una distribución de mejor esfuerzo: si la vista se satura, hay más puntos q
 ## Lista plegable y etiquetas del abanico (v2.20)
 
 El chevrón junto al título de la lista pliega/despliega los nombres y los controles de selección múltiple. La búsqueda, los filtros y los conteos permanecen disponibles. Plegar no modifica personas, puntos del mapa ni el alcance de Exportar nombres; el estado se conserva al cambiar de territorio o filtrar durante la vista actual. Al recargar se abre de nuevo. También se revierte la ocultación automática de etiquetas al abrir el abanico, manteniendo su separación entre puntos.
+
+## Vista inicial por concentración (v2.21)
+
+Al abrir o importar, el encuadre usa la mayor agrupación conectada de personas cuyos puntos están visibles según los territorios. Une ubicaciones a 5 km o menos y elige el componente con más personas (cuenta también quienes comparten ubicación). La búsqueda se hace con celdas espaciales sobre coordenadas esféricas, manejando el antimeridiano y evitando que ubicaciones duplicadas multipliquen el trabajo.
+
+Incluye los límites de los territorios visibles que contienen personas de esa concentración. Si ningún componente reúne al menos dos personas, encuadra los territorios visibles; sin territorios usa los puntos disponibles. Sin datos conserva la vista de Cúcuta. Puntos remotos, datos, selección, filtros y exportaciones no cambian; tocar el nombre de una persona en la lista sigue acercando a su ubicación original. En empates se conserva la primera concentración según el orden de los datos. No requiere migración.

@@ -175,7 +175,7 @@ function rebuildPointMarkers(){
  for(const [key,locationMarkers]of buckets){const group=createPointClusterGroup();pointClusters.set(key,group);group.addLayers(locationMarkers);}
 }
 function buildMap(){for(const l of layers.values())map.removeLayer(l);layers.clear();for(const t of state.polygons)addTerritory(t);applyPointFilters();}
-function fitAll(){const coords=[...state.points.filter(p=>pointVisibleInTerritories(p,state.polygons)).map(p=>[p.lat,p.lng]),...state.polygons.filter(t=>!t.hidden).flatMap(t=>t.rings.flat())];if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
+function fitMainConcentration(){const coords=initialMapCoordinates(state);if(coords.length)map.fitBounds(coords,{padding:[35,110],maxZoom:16});}
 function applyPointFilters(){rebuildPointMarkers();renderPeople();}
 function stopDraw(){map.pm.disableDraw();drawing=false;$('draw').setAttribute('aria-pressed','false');setHint('');document.body.classList.remove('editing');}
 $('draw').onclick=()=>{
@@ -296,7 +296,7 @@ $('importForm').onsubmit=e=>{
  try{
   const imported=applySelectiveImport(state,pendingImport,selectedImportOptions());
   endEdit();state=imported;selectedPointIds.clear();selectingPeople=false;
-  $('importDialog').close();buildMap();select('all');fitAll();changed();notify('Datos seleccionados importados.');
+  $('importDialog').close();buildMap();select('all');fitMainConcentration();changed();notify('Datos seleccionados importados.');
  }catch(e){$('importError').textContent=e.message||'No se pudo importar la copia.';}
 };
 
@@ -393,7 +393,7 @@ window.addEventListener('storage',event=>{
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(placingPoint)stopPointPlacement();else if(drawing)stopDraw();else endEdit();}});
-buildMap();select('all');fitAll();if(!restorationMessage)saveNow();if(restorationMessage){setSaveStatus('error','Revisa la recuperación');notify(restorationMessage);}
+buildMap();select('all');fitMainConcentration();if(!restorationMessage)saveNow();if(restorationMessage){setSaveStatus('error','Revisa la recuperación');notify(restorationMessage);}
 
 function updateSelectionControls(){
  $('selectionTools').hidden=!selectingPeople;
