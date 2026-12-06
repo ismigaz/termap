@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),KEY='termap-data-v2';
 let state,selected='all',layers=new Map(),markers=new Map(),editing=false,drawing=false,undoState=null,saveTimer,toastTimer,dirty=false,restorationMessage='',placingPoint=false,pointDraft=null,editingPointId=null;
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let pendingImport=null,selectingPeople=false;
+let pendingImport=null,selectingPeople=false,peopleListCollapsed=false;
 const selectedPointIds=new Set();
 let retention,hintTimer,saveStatusTimer;
 let labelsVisible=true;
@@ -43,11 +43,11 @@ const pointClusters=new Map();
 let activeFanGroup=null;
 function closePointFan(){
  if(activeFanGroup){const group=activeFanGroup;activeFanGroup=null;group.unspiderfy();}
- map.getContainer().classList.remove('fan-open');
+ 
 }
 function fanShapePositions(group,count,center){
  if(activeFanGroup&&activeFanGroup!==group)closePointFan();
- activeFanGroup=group;map.getContainer().classList.add('fan-open');
+ activeFanGroup=group;
  const container=map.getContainer(),rect=container.getBoundingClientRect();
  const origin=map.layerPointToContainerPoint(center),size=map.getSize();
  const obstacles=[...container.querySelectorAll('.leaflet-marker-icon')].map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>({left:r.left-rect.left,top:r.top-rect.top,right:r.right-rect.left,bottom:r.bottom-rect.top})).filter(r=>!(origin.x>=r.left&&origin.x<=r.right&&origin.y>=r.top&&origin.y<=r.bottom));
@@ -62,7 +62,7 @@ function createPointClusterGroup(){
  spiderLegPolylineOptions:{weight:1.5,color:'#344d59',opacity:.65,pmIgnore:true,snapIgnore:true},
  iconCreateFunction:areaClusterIcon
  }).addTo(map);
- group.on('unspiderfied',()=>{if(activeFanGroup===group){activeFanGroup=null;map.getContainer().classList.remove('fan-open');}});
+ group.on('unspiderfied',()=>{if(activeFanGroup===group){activeFanGroup=null;}});
  return group;
 }
 
@@ -124,6 +124,12 @@ function renderCards(){
   const overlaps=state.points.filter(p=>state.polygons.filter(t=>containsPoint(p,t.rings)).length>1).length;
   $('overlaps').hidden=!overlaps;$('overlaps').textContent=`${overlaps} persona${overlaps===1?' está':'s están'} en más de un territorio. Se cuenta en cada uno.`;
 }
+$('collapsePeople').onclick=()=>{
+ peopleListCollapsed=!peopleListCollapsed;
+ $('peopleListPanel').hidden=peopleListCollapsed;
+ const button=$('collapsePeople'),label=(peopleListCollapsed?'Mostrar':'Ocultar')+' lista de personas';
+ button.setAttribute('aria-expanded',String(!peopleListCollapsed));button.setAttribute('aria-label',label);button.title=label;
+};
 function currentListPeople(){
  return filterPeopleByNameAndGroups(selectedPeople(),GROUPS.filter(g=>$(g.filter).checked).map(g=>g.id),$('search').value);
 }

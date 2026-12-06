@@ -103,6 +103,10 @@ La visibilidad del mapa y la selección de casillas para eliminar no cambian el 
 
 ## Abanico con separación (v2.19)
 
-El abanico utiliza `spiderfyShapePositions` de MarkerCluster para buscar posiciones visuales con 48 px de separación, dentro del mapa y dando prioridad a huecos entre marcadores y agrupaciones visibles. Solo se abre un abanico a la vez. Se ocultan temporalmente las etiquetas de personas y territorios de Termap durante su despliegue y se restauran sin cambiar las preferencias al cerrarlo o reconstruir marcadores. Las fichas por clic siguen disponibles. Las etiquetas de las teselas del mapa no pueden moverse individualmente.
+El abanico utiliza `spiderfyShapePositions` de MarkerCluster para buscar posiciones visuales con 48 px de separación, dentro del mapa y dando prioridad a huecos entre marcadores y agrupaciones visibles. Solo se abre un abanico a la vez. Desde v2.20, abrir o cerrar el abanico conserva la visibilidad elegida para las etiquetas de personas y territorios; no se ocultan automáticamente. Las fichas por clic siguen disponibles. Las etiquetas de las teselas del mapa no pueden moverse individualmente.
 
 Es una distribución de mejor esfuerzo: si la vista se satura, hay más puntos que espacio disponible o el mapa cambia mientras el abanico sigue abierto, no puede garantizar ausencia completa de cruces. No se modifican las coordenadas guardadas, las agrupaciones por territorio ni las exportaciones.
+
+## Lista plegable y etiquetas del abanico (v2.20)
+
+El chevrón junto al título de la lista pliega/despliega los nombres y los controles de selección múltiple. La búsqueda, los filtros y los conteos permanecen disponibles. Plegar no modifica personas, puntos del mapa ni el alcance de Exportar nombres; el estado se conserva al cambiar de territorio o filtrar durante la vista actual. Al recargar se abre de nuevo. También se revierte la ocultación automática de etiquetas al abrir el abanico, manteniendo su separación entre puntos.
