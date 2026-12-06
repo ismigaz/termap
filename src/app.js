@@ -106,9 +106,12 @@ function renderCards(){
   const overlaps=state.points.filter(p=>state.polygons.filter(t=>containsPoint(p,t.rings)).length>1).length;
   $('overlaps').hidden=!overlaps;$('overlaps').textContent=`${overlaps} persona${overlaps===1?' está':'s están'} en más de un territorio. Se cuenta en cada uno.`;
 }
+function currentListPeople(){
+ return filterPeopleByNameAndGroups(selectedPeople(),GROUPS.filter(g=>$(g.filter).checked).map(g=>g.id),$('search').value);
+}
 function renderPeople(){
-  const ps=selectedPeople(),q=$('search').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const shown=ps.filter(p=>matchesFilters(p)&&p.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const ps=selectedPeople(),shown=currentListPeople();
+  $('exportNames').disabled=!shown.length;
   const visibleIds=new Set(shown.map(p=>p.id));for(const id of selectedPointIds)if(!visibleIds.has(id))selectedPointIds.delete(id);
   $('detailCount').textContent=`${shown.length} de ${ps.length}`;
   $('people').innerHTML=shown.map(p=>`<div class="person-row">${selectingPeople?`<label class="person-select"><input type="checkbox" data-select-point="${escapeHTML(p.id)}" aria-label="Seleccionar ${escapeHTML(p.name)}" ${selectedPointIds.has(p.id)?'checked':'' }></label>`:''}<button class="person" data-person="${escapeHTML(p.id)}">${personDot(p)}<span>${escapeHTML(p.name)}<small>${escapeHTML(groupLabels(p))}</small></span></button><button class="point-manage" data-manage-point="${escapeHTML(p.id)}" aria-label="Editar ${escapeHTML(p.name)}" title="Cambiar grupo o eliminar">Editar</button></div>`).join('')||'<p class="empty">No hay personas que coincidan.</p>';
@@ -207,6 +210,30 @@ $('territoryLabels').onclick=()=>{
  catch(e){notify('La vista se actualizó, pero no se pudo guardar esta preferencia en el navegador.');}
 };
 updateTerritoryLabels();
+
+$('exportNames').onclick=()=>{
+ if(drawing||placingPoint){notify('Termina o cancela la acción sobre el mapa primero.');return;}
+ endEdit();
+ const people=currentListPeople(),t=territory();
+ const polygons=t?[t]:selected==='outside'?[]:state.polygons;
+ const groups=GROUPS.filter(g=>$(g.filter).checked).map(g=>g.id);
+ const text=makeNamesText(people,polygons,groups);
+ if(!text){notify('No hay personas en la lista actual para exportar.');return;}
+ $('namesText').value=text;
+ $('namesScope').textContent=(t?t.name:selected==='outside'?'Sin territorio':'Todas las personas')+' · '+people.length+' persona(s). Se aplican la búsqueda y los filtros de grupos actuales.';
+ $('namesDialog').showModal();
+};
+$('closeNames').onclick=()=>$('namesDialog').close();
+$('copyNames').onclick=async()=>{
+ const text=$('namesText').value;
+ try{await navigator.clipboard.writeText(text);notify('Nombres copiados.');}
+ catch(e){$('namesText').focus();$('namesText').select();notify('No se pudo copiar automáticamente. El texto está seleccionado para que lo copies.');}
+};
+$('downloadNames').onclick=()=>{
+ const blob=new Blob(['\ufeff'+$('namesText').value],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='termap-nombres-'+new Date().toISOString().slice(0,10)+'.txt';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Lista de nombres descargada.');
+};
 
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='termap-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Copia exportada con puntos y territorios.');};
 $('import').onclick=()=>{if(placingPoint){notify('Termina de añadir el punto o vuelve a tocar «Añadir punto».');return;}if(drawing){notify('Termina o cancela el dibujo primero.');return;}$('file').click();};

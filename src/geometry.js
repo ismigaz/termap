@@ -118,3 +118,28 @@ function removePeopleByIds(data,ids){
  return {...data,points:data.points.filter(person=>!ids.has(person.id))};
 }
 
+
+function filterPeopleByNameAndGroups(people,groups,search=''){
+ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const query=normalize(search.trim());
+ return people.filter(p=>personGroups(p).some(id=>groups.includes(id))&&normalize(p.name).includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+function makeNamesText(people,polygons,groups){
+ const eligible=filterPeopleByNameAndGroups(people,groups);
+ if(!eligible.length)return '';
+ const sections=polygons.map(t=>({name:t.name,people:eligible.filter(p=>containsPoint(p,t.rings))}));
+ const outside=eligible.filter(p=>!polygons.some(t=>containsPoint(p,t.rings)));
+ if(outside.length)sections.push({name:'Sin territorio',people:outside});
+ const personCount=count=>count+' persona'+(count===1?'':'s');
+ const lines=['Personas: '+eligible.length];
+ for(const section of sections){
+  if(!section.people.length)continue;
+  lines.push('',section.name+' · '+personCount(section.people.length));
+  for(const group of GROUPS){
+   if(!groups.includes(group.id))continue;
+   const members=section.people.filter(p=>personGroups(p).includes(group.id));
+   if(members.length)lines.push('',group.plural+' ('+members.length+')',...members.map(p=>'- '+p.name.replace(/[\r\n\t]+/g,' ')));
+  }
+ }
+ return lines.join('\n');
+}
