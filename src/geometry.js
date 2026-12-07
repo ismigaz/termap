@@ -218,3 +218,11 @@ function initialMapCoordinates(data){
  if(visibleTerritories.length)return visibleTerritories.flatMap(t=>t.rings.flat());
  return visiblePeople.map(p=>[p.lat,p.lng]);
 }
+
+function updatePersonDetails(data,id,details){
+ const person=data.points.find(p=>p.id===id);
+ if(!person)throw Error('No se encontró la persona que deseas editar.');
+ const updated={...person,name:details.name.trim(),groups:[...details.groups],lat:details.lat,lng:details.lng};
+ delete updated.group;
+ return validateState({...data,points:data.points.map(p=>p.id===id?updated:p)});
+}
