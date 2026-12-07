@@ -122,3 +122,7 @@ Incluye los límites de los territorios visibles que contienen personas de esa c
 Editar desde la lista o la ficha de una ubicación compartida permite cambiar nombre, grupos y ubicación de una persona por su ID. El nuevo nombre se valida (sin blancos, máximo 300 caracteres). Elegir ubicación en el mapa conserva el formulario sin guardar, centra la ubicación actual y permite tocar el nuevo lugar con la vista previa blanca. Cancelar ubicación, el pin activo o Esc vuelve al mismo formulario sin cambiar la ubicación pendiente. La longitud se normaliza al mundo principal.
 
 Solo Guardar o Enter actualiza datos; cancelar el formulario no modifica estado ni coordenadas. Mover una persona que comparte ubicación conserva a sus compañeros; reconstruye agrupaciones, etiquetas y conteos territoriales. Moverla a un punto existente agrupa automáticamente esas personas. El duplicado sigue empezando como Publicador, en las coordenadas guardadas del original. El esquema y las copias siguen siendo compatibles; no hay migración.
+
+## Zoom más preciso (v2.23)
+
+Los controles +/−, doble clic y teclado usan `zoomDelta: 0.25` con el ajuste existente `zoomSnap: 0.25`. La rueda usa `wheelPxPerZoomLevel: 240` (cuatro veces el desplazamiento del valor anterior por nivel) para suavizar su respuesta. El gesto de dos dedos conserva los niveles fraccionarios al terminar. No se añaden controles ni se modifican los datos o el almacenamiento.
