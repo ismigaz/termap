@@ -126,3 +126,7 @@ Solo Guardar o Enter actualiza datos; cancelar el formulario no modifica estado 
 ## Zoom más preciso (v2.23)
 
 Los controles +/−, doble clic y teclado usan `zoomDelta: 0.25` con el ajuste existente `zoomSnap: 0.25`. La rueda usa `wheelPxPerZoomLevel: 240` (cuatro veces el desplazamiento del valor anterior por nivel) para suavizar su respuesta. El gesto de dos dedos conserva los niveles fraccionarios al terminar. No se añaden controles ni se modifican los datos o el almacenamiento.
+
+## Zoom en octavos (v2.24)
+
+El ajuste mínimo y el paso de los controles pasan a `zoomSnap: 0.125` y `zoomDelta: 0.125`. La rueda usa `wheelPxPerZoomLevel: 480`, con la mitad de sensibilidad que v2.23. Sin cambios en los datos guardados.

@@ -11,7 +11,7 @@ let territoryLabelsVisible=true;
 try{territoryLabelsVisible=localStorage.getItem(TERRITORY_LABELS_KEY)!=='false';}catch(e){/* La vista sigue disponible si el almacenamiento está bloqueado. */}
 let pointPreview=null,pickingPointLocation=false;
 try{retention=createTermapRetention(localStorage);const loaded=retention.load();state=validateState(loaded.raw?JSON.parse(loaded.raw):SEED);if(loaded.expired)restorationMessage='Los datos de Termap se eliminaron tras 15 días sin actividad. Importa una copia para continuar.';}catch(e){state=validateState(SEED);restorationMessage='No se pudo recuperar la copia guardada. Puedes importar una copia para recuperar tus datos.';}
-const map=L.map('map',{zoomControl:false,zoomSnap:0.25,zoomDelta:0.25,wheelPxPerZoomLevel:240}).setView([7.91,-72.49],14);
+const map=L.map('map',{zoomControl:false,zoomSnap:0.125,zoomDelta:0.125,wheelPxPerZoomLevel:480}).setView([7.91,-72.49],14);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 
